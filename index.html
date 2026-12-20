@@ -490,7 +490,11 @@
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
       if(!pkg) return;
       const amt = Number(pkg.min_usd ?? pkg.min_amount ?? 50);
-      const tx=(document.getElementById('depTxId').value||'').trim()||('TX-'+Math.floor(100000+Math.random()*900000));
+      const tx=const sortedPkgs = [...state.packages].sort((a, b) => Number(a.min_usd ?? a.min_amount ?? 50) - Number(b.min_usd ?? b.min_amount ?? 50));
+document.getElementById('pkgGrid').innerHTML = sortedPkgs.map(p => {
+  const pr = Number(p.min_usd ?? p.min_amount ?? 50);
+  return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr * 2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
+}).join('');(document.getElementById('depTxId').value||'').trim()||('TX-'+Math.floor(100000+Math.random()*900000));
       const hasPkg=state.userPackages.some(p=>p.user_id===state.profile.id&&p.status==='ACTIVE');
       const regFee=hasPkg?0:Number(state.settings.registration_fee||0);
       const {error}=await sb.from('deposits').insert({user_id:state.profile.id,package_id:pkg.id,amount:amt,registration_fee:regFee,tx_hash:tx,receipt_url:state.receiptDraft||null,status:'PENDING'});
