@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AUREX CAPITAL — Supabase Live Platform (v5 Full)</title>
+  <title>AUREX CAPITAL — Investor Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
-  <!-- AUTH MODAL / SCREEN -->
+  <!-- AUTH SCREEN -->
   <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
       <div>
@@ -26,7 +26,7 @@
           <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
           <h1 class="text-xl font-extrabold tracking-wide text-sky-400">AUREX CAPITAL</h1>
         </div>
-        <p class="text-xs text-slate-400 mt-1">Supabase-Connected v5 Full Platform • 2× Lifetime Cap &amp; IB</p>
+        <p class="text-xs text-slate-400 mt-1">Investor Portal • 2× Lifetime Cap &amp; IB</p>
       </div>
 
       <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
@@ -49,7 +49,7 @@
       <form id="registerForm" class="space-y-3 hidden">
         <div>
           <label class="text-xs text-slate-400">Full Name</label>
-          <input id="regName" type="text" required placeholder="Kasun Perera" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+          <input id="regName" type="text" required placeholder="Full Name" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div>
           <label class="text-xs text-slate-400">Email</label>
@@ -74,7 +74,7 @@
   <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
     <div class="flex items-center gap-2">
       <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
-      <span class="font-extrabold tracking-wide text-sky-400 text-sm">AUREX CAPITAL v5</span>
+      <span class="font-extrabold tracking-wide text-sky-400 text-sm">AUREX CAPITAL</span>
     </div>
     <div class="flex items-center gap-2">
       <button id="btnLogoutMobile" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold border border-slate-700">Logout</button>
@@ -82,7 +82,7 @@
     </div>
   </header>
 
-  <!-- Sidebar Navigation -->
+  <!-- User Sidebar (7 Sections Only) -->
   <aside id="sidebar" class="hidden lg:flex lg:flex-col w-72 shrink-0 bg-slate-900 border-r border-slate-800 p-5 gap-4 fixed lg:sticky top-0 h-screen z-20 overflow-y-auto scroll-thin">
     <div>
       <div class="flex items-center justify-between">
@@ -92,18 +92,11 @@
         </div>
         <button id="btnLogout" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Logout</button>
       </div>
-      <p id="sessionUser" class="text-xs text-slate-300 mt-1.5 font-medium">User: Loading...</p>
-      <p id="sessionRoleBadge" class="text-[11px] text-slate-400">Role: USER • Ref: -</p>
+      <p id="sessionUser" class="text-xs text-slate-300 mt-1.5 font-medium">Investor: Loading...</p>
+      <p id="sessionRefBadge" class="text-[11px] text-slate-400">Referral Code: -</p>
     </div>
 
-    <!-- User / Admin Mode Switcher -->
-    <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
-      <button id="modeUserBtn" type="button" class="py-2 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 transition">User Panel</button>
-      <button id="modeAdminBtn" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition">Admin Panel</button>
-    </div>
-
-    <!-- User Navigation Menu (7 Sections) -->
-    <nav id="userMenu" class="flex flex-col gap-1">
+    <nav class="flex flex-col gap-1">
       <button type="button" data-tab="u-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Dashboard</button>
       <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Investment Packages</button>
       <button type="button" data-tab="u-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. My Deposit History</button>
@@ -113,39 +106,21 @@
       <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. My Profile</button>
     </nav>
 
-    <!-- Admin Navigation Menu (8 Sections) -->
-    <nav id="adminMenu" class="hidden flex-col gap-1">
-      <button type="button" data-tab="a-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Admin Dashboard</button>
-      <button type="button" data-tab="a-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Deposit Approvals</button>
-      <button type="button" data-tab="a-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. Withdrawal Queue</button>
-      <button type="button" data-tab="a-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. Profile Edit Requests</button>
-      <button type="button" data-tab="a-upkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. User Packages (Block/Unblock)</button>
-      <button type="button" data-tab="a-rates" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. Rates, Fee &amp; Manual Bonus</button>
-      <button type="button" data-tab="a-banner" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. Banner &amp; Referrals</button>
-      <button type="button" data-tab="a-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">8. Packages, QR &amp; Calendar</button>
-    </nav>
-
     <div class="mt-auto pt-3 border-t border-slate-800">
-      <button id="btnRefreshAll" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-sky-300 border border-slate-700 hover:bg-slate-700 transition">
-        Sync Supabase Data
-      </button>
+      <button id="btnRefreshAll" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-sky-300 border border-slate-700 hover:bg-slate-700 transition">Sync Wallet Data</button>
     </div>
   </aside>
 
-  <!-- Main Workspace -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-    <!-- Top Live Status Bar -->
     <div id="statusBanner" class="mb-6 px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
       <div class="flex items-center gap-2.5">
         <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-        <span id="statusText" class="text-slate-200 font-medium">Connecting to Supabase...</span>
+        <span id="statusText" class="text-slate-200 font-medium">Connecting...</span>
       </div>
-      <span id="storageBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 w-fit shrink-0">Backend: Supabase PostgreSQL</span>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 w-fit shrink-0">Binance USDT (TRC20)</span>
     </div>
 
-    <!-- ==================== USER PANEL ==================== -->
-
-    <!-- USER 1: DASHBOARD -->
+    <!-- 1. DASHBOARD -->
     <section id="u-dash" class="tab-panel space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-white">User Dashboard</h2>
@@ -153,23 +128,10 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Trading Profit</p>
-          <p id="cTrading" class="text-2xl font-extrabold text-white mt-2">$0.00</p>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">IB Commission (L1 + L2)</p>
-          <p id="cIB" class="text-2xl font-extrabold text-white mt-2">$0.00</p>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Bonus Wallet</p>
-          <p id="cBonus" class="text-2xl font-extrabold text-emerald-400 mt-2">$0.00</p>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p>
-          <p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p>
-          <p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus − Withdrawn</p>
-        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Trading Profit</p><p id="cTrading" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">IB Commission (L1 + L2)</p><p id="cIB" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Bonus Wallet</p><p id="cBonus" class="text-2xl font-extrabold text-emerald-400 mt-2">$0.00</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus − Withdrawn</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Live Rates</p>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -187,12 +149,11 @@
           </div>
           <div class="mt-3 flex items-center justify-between gap-2 text-[11px]">
             <span id="bannerStatusTag" class="font-semibold text-slate-300">In Progress</span>
-            <span class="text-amber-200/80">Admin-Credited • Counts in 2× Cap</span>
+            <span class="text-amber-200/80">Counts in 2× Cap</span>
           </div>
         </div>
       </div>
 
-      <!-- Unified 2x Lifetime Cap Progress Bar -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <h3 class="text-sm font-bold text-white uppercase tracking-wide">Unified 2× Lifetime Cap Progress</h3>
@@ -206,7 +167,6 @@
         </div>
       </div>
 
-      <!-- Request Withdrawal Form -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
@@ -214,26 +174,21 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input id="wdAmount" type="number" step="0.01" min="1" placeholder="Amount (USD)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
-          <input id="wdPass" type="password" placeholder="Withdrawal Password (default: 1234)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+          <input id="wdPass" type="password" placeholder="Withdrawal Password" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
           <button id="btnWithdraw" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Submit Withdrawal</button>
         </div>
-        <p class="text-xs text-slate-400">2× cap does not reset on withdrawal. 5 wrong password attempts trigger a lock cooldown.</p>
       </div>
     </section>
 
-    <!-- USER 2: INVESTMENT PACKAGES -->
+    <!-- 2. PACKAGES -->
     <section id="u-pkg" class="tab-panel hidden space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-white">Investment Packages (Unlimited Concurrent)</h2>
         <p class="text-sm text-slate-400">One-time registration fee applies only to the FIRST approved package. 2nd+ packages are $0 registration fee.</p>
       </div>
-
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div class="text-sm">
-            <span class="text-slate-400">Admin Binance Deposit Address:</span>
-            <strong id="uDepositAddr" class="text-sky-300 ml-1 break-all"></strong>
-          </div>
+          <div class="text-sm"><span class="text-slate-400">Binance Deposit Address:</span> <strong id="uDepositAddr" class="text-sky-300 ml-1 break-all"></strong></div>
           <span id="regFeeNotice" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 w-fit"></span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -248,274 +203,70 @@
           </div>
         </div>
       </div>
-
       <div id="pkgGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- USER 3: MY DEPOSIT HISTORY -->
+    <!-- 3. DEPOSITS -->
     <section id="u-dep" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">My Deposit History</h2>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">ID</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Pkg $</th>
-              <th class="px-4 py-3">Reg Fee $</th><th class="px-4 py-3">Total $</th><th class="px-4 py-3">TxID</th>
-              <th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Status</th>
-            </tr>
-          </thead>
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Pkg $</th><th class="px-4 py-3">Reg Fee $</th><th class="px-4 py-3">Total $</th><th class="px-4 py-3">TxID</th><th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Status</th></tr></thead>
           <tbody id="uDepBody" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- USER 4: MY WITHDRAWAL HISTORY -->
+    <!-- 4. WITHDRAWALS -->
     <section id="u-wd" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">My Withdrawal History</h2>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">ID</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th>
-              <th class="px-4 py-3">Net</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Status</th>
-            </tr>
-          </thead>
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th><th class="px-4 py-3">Net</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Status</th></tr></thead>
           <tbody id="uWdBody" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- USER 5: EARNINGS HISTORY -->
+    <!-- 5. EARNINGS -->
     <section id="u-earn" class="tab-panel hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-2xl font-bold text-white">Earnings / Income History</h2>
         <select id="earnFilter" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
-          <option value="ALL">All</option>
-          <option value="TRADING">TRADING</option>
-          <option value="IB_L1">IB_L1</option>
-          <option value="IB_L2">IB_L2</option>
-          <option value="BONUS">BONUS</option>
+          <option value="ALL">All</option><option value="TRADING">TRADING</option><option value="IB_L1">IB_L1</option><option value="IB_L2">IB_L2</option><option value="BONUS">BONUS</option>
         </select>
       </div>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">#</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Source</th>
-              <th class="px-4 py-3">Rate</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Note</th>
-            </tr>
-          </thead>
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Source</th><th class="px-4 py-3">Rate</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Note</th></tr></thead>
           <tbody id="uEarnBody" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- USER 6: MY IB HISTORY & COMMISSION -->
+    <!-- 6. IB -->
     <section id="u-ib" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">My IB History &amp; Commission (Level 1 &amp; Level 2)</h2>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">Level</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Email</th>
-              <th class="px-4 py-3">Approved Investment</th><th class="px-4 py-3">Commission Earned</th><th class="px-4 py-3">Status</th>
-            </tr>
-          </thead>
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">Level</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Approved Investment</th><th class="px-4 py-3">Commission Earned</th><th class="px-4 py-3">Status</th></tr></thead>
           <tbody id="uIbBody" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- USER 7: MY PROFILE -->
+    <!-- 7. PROFILE -->
     <section id="u-prof" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">My Profile (Requires Admin Approval)</h2>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="text-xs text-slate-400">Name</label>
-          <input id="pName" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-        </div>
-        <div>
-          <label class="text-xs text-slate-400">Email</label>
-          <input id="pEmail" type="email" disabled class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-sm text-slate-400" />
-        </div>
-        <div>
-          <label class="text-xs text-slate-400">Binance Wallet Address</label>
-          <input id="pAddr" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-        </div>
-        <div>
-          <label class="text-xs text-slate-400">New Withdrawal Password (blank = keep)</label>
-          <input id="pWd" type="password" placeholder="••••" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-        </div>
+        <div><label class="text-xs text-slate-400">Name</label><input id="pName" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div><label class="text-xs text-slate-400">Email</label><input id="pEmail" type="email" disabled class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-sm text-slate-400" /></div>
+        <div><label class="text-xs text-slate-400">Binance Wallet Address</label><input id="pAddr" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div><label class="text-xs text-slate-400">New Withdrawal Password (blank = keep)</label><input id="pWd" type="password" placeholder="••••" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
         <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
           <button id="btnSaveProfile" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Submit Profile Edit Request</button>
           <span id="uProfPendingNote" class="text-xs font-semibold text-amber-300"></span>
         </div>
-      </div>
-    </section>
-
-    <!-- ==================== ADMIN PANEL ==================== -->
-
-    <!-- ADMIN 1: DASHBOARD -->
-    <section id="a-dash" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-white">Admin Dashboard</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Active Packages</p><p id="aAct" class="text-2xl font-extrabold mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Blocked Packages</p><p id="aBlk" class="text-2xl font-extrabold text-rose-400 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Deposits</p><p id="aPDep" class="text-2xl font-extrabold text-amber-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Withdrawals</p><p id="aPWd" class="text-2xl font-extrabold text-sky-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Profile Edits</p><p id="aPProf" class="text-2xl font-extrabold text-indigo-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Working Day</p><p id="aWork" class="text-2xl font-extrabold text-emerald-400 mt-2">YES</p></div>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Working-Day Payout Runner (ROI + L1 IB + L2 IB)</h3>
-        <p class="text-xs text-slate-400">Uses same-day double-pay lock and FIFO oldest-first 2× cap allocation across active unblocked packages.</p>
-        <div class="flex flex-wrap gap-3">
-          <input id="payoutDate" type="date" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <button id="btnRunPayout" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">Run Working-Day Payout</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ADMIN 2: DEPOSIT APPROVALS -->
-    <section id="a-dep" class="tab-panel hidden space-y-4">
-      <h2 class="text-2xl font-bold text-white">Deposit Approvals</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">ID</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Total $</th>
-              <th class="px-4 py-3">TxID</th><th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th>
-            </tr>
-          </thead>
-          <tbody id="aDepBody" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ADMIN 3: WITHDRAWAL QUEUE -->
-    <section id="a-wd" class="tab-panel hidden space-y-4">
-      <h2 class="text-2xl font-bold text-white">Withdrawal Queue</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">ID</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th>
-              <th class="px-4 py-3">Net</th><th class="px-4 py-3">Address</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th>
-            </tr>
-          </thead>
-          <tbody id="aWdBody" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ADMIN 4: PROFILE EDIT REQUESTS -->
-    <section id="a-prof" class="tab-panel hidden space-y-4">
-      <h2 class="text-2xl font-bold text-white">Profile Edit Requests</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Requested Changes</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr>
-          </thead>
-          <tbody id="aProfBody" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ADMIN 5: USER PACKAGES (BLOCK / UNBLOCK) -->
-    <section id="a-upkg" class="tab-panel hidden space-y-4">
-      <h2 class="text-2xl font-bold text-white">User Packages (Block / Unblock)</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3">ID</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Amount</th>
-              <th class="px-4 py-3">Earned / 2× Cap</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th>
-            </tr>
-          </thead>
-          <tbody id="aUpkgBody" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ADMIN 6: RATES, FEE & MANUAL BONUS -->
-    <section id="a-rates" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-white">Rates, Fee &amp; Manual Bonus</h2>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Live Rate &amp; Fee Settings</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div><label class="text-xs text-slate-400">Daily ROI %</label><input id="sRoi" type="number" step="0.1" min="0.1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
-          <div><label class="text-xs text-slate-400">L1 IB %</label><input id="sIb" type="number" step="0.1" min="0" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
-          <div><label class="text-xs text-slate-400">L2 IB %</label><input id="sIb2" type="number" step="0.1" min="0" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
-          <div><label class="text-xs text-slate-400">Withdrawal Fee %</label><input id="sFee" type="number" step="0.1" min="0" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
-          <div><label class="text-xs text-slate-400">1st-Pkg Reg Fee $</label><input id="sReg" type="number" step="0.01" min="0" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
-        </div>
-        <button id="btnSaveSettings" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Save Live Settings</button>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Add Manual / Milestone Bonus (Credits Bonus Wallet • Counts in 2× Cap)</h3>
-        <div class="flex flex-wrap gap-3">
-          <select id="bUserId" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white min-w-[200px]"></select>
-          <input id="bAmt" type="number" step="0.01" min="0.01" placeholder="Bonus USD" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="bNote" type="text" placeholder="Note (e.g. Milestone Bonus)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <button id="btnAddBonus" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">Add Bonus</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ADMIN 7: BANNER & REFERRALS -->
-    <section id="a-banner" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-white">Banner &amp; Referrals</h2>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Edit User Dashboard Milestone Banner</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input id="bnTitle" type="text" placeholder="Banner Title" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="bnText" type="text" placeholder="Banner Motivation Text" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="bnTarget" type="number" min="1" placeholder="Target Deposit ($)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-        </div>
-        <button id="btnSaveBanner" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">Save Milestone Banner</button>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Registered Users &amp; Referral Tree</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-              <tr><th class="px-4 py-2">Name</th><th class="px-4 py-2">Email</th><th class="px-4 py-2">Role</th><th class="px-4 py-2">Ref Code</th><th class="px-4 py-2">Sponsor ID</th></tr>
-            </thead>
-            <tbody id="aUsersBody" class="divide-y divide-slate-800"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ADMIN 8: PACKAGES, QR & CALENDAR -->
-    <section id="a-pkg" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-white">Packages, QR &amp; Calendar</h2>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Admin Binance Deposit Address</h3>
-        <div class="flex flex-wrap gap-3">
-          <input id="sDepAddr" type="text" class="flex-1 min-w-[240px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <button id="btnSaveAddr" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Update Address</button>
-        </div>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="text-base font-bold text-white">Add New Investment Package</h3>
-        <div class="flex flex-wrap gap-3">
-          <input id="nPkgName" type="text" placeholder="Package Name" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="nPkgPrice" type="number" min="1" placeholder="Price (USD)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <button id="btnAddPkg" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">Add Package</button>
-        </div>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white">Working Day Calendar Toggle</h3>
-          <p class="text-xs text-slate-400">Daily ROI and IB commissions only run when Working Day is YES.</p>
-        </div>
-        <button id="btnToggleWork" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">Toggle Working Day</button>
       </div>
     </section>
   </main>
@@ -524,757 +275,134 @@
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const state = { profile: null, allUsers: [], settings: { roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', banner_title: 'Milestone Motivation', banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000 }, packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [], profileRequests: [], receiptDraft: '' };
+    function setStatus(m, t='ok'){ document.getElementById('statusText').textContent=m; document.getElementById('statusDot').className='w-2.5 h-2.5 rounded-full shrink-0 '+(t==='err'?'bg-rose-400':t==='warn'?'bg-amber-400':'bg-emerald-400'); }
+    function badge(s){ return s==='APPROVED'||s==='PAID'||s==='Active'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${s}</span>`:s==='PENDING'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${s}</span>`:`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${s}</span>`; }
+    function showTab(id){ document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden')); document.getElementById(id)?.classList.remove('hidden'); document.querySelectorAll('.nav-item').forEach(b=>b.className=b.dataset.tab===id?'nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white':'nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white'); if(window.innerWidth<1024)document.getElementById('sidebar').classList.add('hidden'); }
+    async function sha256(txt){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+    function genRef(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o='AX'; for(let i=0;i<6;i++)o+=c[Math.floor(Math.random()*c.length)]; return o; }
+    function drawQr(){ const c=document.getElementById('qrCanvas'); if(!c)return; const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#0f172a'; const a=state.settings.deposit_address||'AUREX'; for(let y=0;y<16;y++)for(let x=0;x<16;x++)if((a.charCodeAt((y*16+x)%a.length)+x*5+y*3)%2===0)ctx.fillRect(x*8,y*8,7,7); document.getElementById('qrLabel').textContent=a; }
 
-    const state = {
-      sessionUser: null,
-      profile: null,
-      allUsers: [],
-      settings: {
-        roi_pct: 0.5,
-        ib_l1_pct: 0.2,
-        ib_l2_pct: 0.1,
-        withdrawal_fee_pct: 2.0,
-        registration_fee: 10.0,
-        is_working_day: true,
-        deposit_address: 'T-AUREX-BINANCE-USDT-TRC20',
-        banner_title: 'Milestone Motivation',
-        banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus',
-        banner_target: 1000
-      },
-      packages: [],
-      userPackages: [],
-      deposits: [],
-      withdrawals: [],
-      earnings: [],
-      profileRequests: [],
-      payoutRuns: [],
-      receiptDraft: '',
-      mode: 'USER',
-      activeTab: 'u-dash'
-    };
+    async function handleLogin(e){ e.preventDefault(); const email=document.getElementById('loginEmail').value.trim().toLowerCase(); const pass=document.getElementById('loginPassword').value; const h=await sha256(pass); const {data}=await sb.from('users').select('*').eq('email',email).maybeSingle(); if(!data||(data.password_hash&&data.password_hash!==h)){ document.getElementById('authMsg').textContent='Invalid credentials.'; return; } localStorage.setItem('aurex_user_id',data.id); document.getElementById('authScreen').classList.add('hidden'); await loadAllData(); }
+    async function handleRegister(e){ e.preventDefault(); const full_name=document.getElementById('regName').value.trim(); const email=document.getElementById('regEmail').value.trim().toLowerCase(); const pass=document.getElementById('regPassword').value; const spCode=document.getElementById('regSponsor').value.trim().toUpperCase(); let sponsor_id=null; if(spCode){ const {data:sp}=await sb.from('users').select('id').eq('referral_code',spCode).maybeSingle(); if(sp)sponsor_id=sp.id; } const {data,error}=await sb.from('users').insert({email,full_name,password_hash:await sha256(pass),withdrawal_password_hash:await sha256('1234'),role:'USER',referral_code:genRef(),sponsor_id,wallet_network:'USDT (TRC20)'}).select().single(); if(error){ document.getElementById('authMsg').textContent=error.message; return; } localStorage.setItem('aurex_user_id',data.id); document.getElementById('authScreen').classList.add('hidden'); await loadAllData(); }
+    function logout(){ localStorage.removeItem('aurex_user_id'); state.profile=null; document.getElementById('authScreen').classList.remove('hidden'); }
 
-    function setStatus(message, type = 'ok') {
-      document.getElementById('statusText').textContent = message;
-      document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
-        type === 'err' ? 'bg-rose-400' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
-      );
-    }
-
-    function statusBadge(status) {
-      if (status === 'APPROVED' || status === 'PAID' || status === 'Active') {
-        return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${status}</span>`;
-      }
-      if (status === 'PENDING') {
-        return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${status}</span>`;
-      }
-      return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${status}</span>`;
-    }
-
-    function isAdmin() {
-      return (state.profile?.role || '').toUpperCase() === 'ADMIN';
-    }
-
-    function setMode(mode) {
-      if (mode === 'ADMIN' && !isAdmin()) {
-        return setStatus('Admin Panel is restricted to ADMIN accounts.', 'warn');
-      }
-      state.mode = mode;
-      const isUser = mode === 'USER';
-      document.getElementById('modeUserBtn').className = isUser
-        ? 'py-2 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 transition'
-        : 'py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition';
-      document.getElementById('modeAdminBtn').className = !isUser
-        ? 'py-2 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 transition'
-        : 'py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition';
-      document.getElementById('userMenu').classList.toggle('hidden', !isUser);
-      document.getElementById('userMenu').classList.toggle('flex', isUser);
-      document.getElementById('adminMenu').classList.toggle('hidden', isUser);
-      document.getElementById('adminMenu').classList.toggle('flex', !isUser);
-      showTab(isUser ? 'u-dash' : 'a-dash');
-    }
-
-    function showTab(tabId) {
-      state.activeTab = tabId;
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-      document.getElementById(tabId)?.classList.remove('hidden');
-      document.querySelectorAll('.nav-item').forEach((btn) => {
-        const active = btn.dataset.tab === tabId;
-        btn.className = active
-          ? 'nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white'
-          : 'nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white';
-      });
-      if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('hidden');
-      render();
-    }
-
-    function drawQr() {
-      const canvas = document.getElementById('qrCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#0f172a';
-      const addr = state.settings.deposit_address || 'AUREX';
-      const cells = 16;
-      const size = canvas.width / cells;
-      for (let y = 0; y < cells; y++) {
-        for (let x = 0; x < cells; x++) {
-          const code = addr.charCodeAt((y * cells + x) % addr.length);
-          if ((code + x * 5 + y * 3) % 2 === 0) ctx.fillRect(x * size, y * size, size - 1, size - 1);
-        }
-      }
-      document.getElementById('qrLabel').textContent = addr;
-    }
-
-    async function sha256(text) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    function genRefCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let out = 'AX';
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('loginPassword').value;
-      const authMsg = document.getElementById('authMsg');
-      authMsg.textContent = '';
-
-      const hash = await sha256(pass);
-      const { data, error } = await sb.from('users').select('*').eq('email', email).maybeSingle();
-      if (error || !data) {
-        authMsg.textContent = 'Account not found.';
-        return;
-      }
-      if (data.password_hash && data.password_hash !== hash) {
-        authMsg.textContent = 'Invalid password.';
-        return;
-      }
-      state.sessionUser = data;
-      localStorage.setItem('aurex_session_user_id', data.id);
-      document.getElementById('authScreen').classList.add('hidden');
-      await loadAllData();
-    }
-
-    async function handleRegister(e) {
-      e.preventDefault();
-      const full_name = document.getElementById('regName').value.trim();
-      const email = document.getElementById('regEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('regPassword').value;
-      const sponsorCode = document.getElementById('regSponsor').value.trim().toUpperCase();
-      const authMsg = document.getElementById('authMsg');
-      authMsg.textContent = '';
-
-      let sponsor_id = null;
-      if (sponsorCode) {
-        const { data: sp } = await sb.from('users').select('id').eq('referral_code', sponsorCode).maybeSingle();
-        if (sp) sponsor_id = sp.id;
-      }
-
-      const password_hash = await sha256(pass);
-      const wd_hash = await sha256('1234');
-      const { data, error } = await sb.from('users').insert({
-        email,
-        full_name,
-        password_hash,
-        withdrawal_password_hash: wd_hash,
-        role: 'USER',
-        referral_code: genRefCode(),
-        sponsor_id,
-        wallet_network: 'USDT (TRC20)'
-      }).select().single();
-
-      if (error) {
-        authMsg.textContent = error.message || 'Registration failed.';
-        return;
-      }
-      state.sessionUser = data;
-      localStorage.setItem('aurex_session_user_id', data.id);
-      document.getElementById('authScreen').classList.add('hidden');
-      await loadAllData();
-    }
-
-    function logout() {
-      localStorage.removeItem('aurex_session_user_id');
-      state.sessionUser = null;
-      state.profile = null;
-      document.getElementById('authScreen').classList.remove('hidden');
-    }
-
-    async function loadAllData() {
-      const uid = state.sessionUser?.id || localStorage.getItem('aurex_session_user_id');
-      if (!uid) {
-        document.getElementById('authScreen').classList.remove('hidden');
-        return;
-      }
-
-      const [
-        { data: users },
-        { data: settingsRows },
-        { data: pkgs },
-        { data: upkgs },
-        { data: deps },
-        { data: wds },
-        { data: earns },
-        { data: profReqs },
-        { data: pRuns }
-      ] = await Promise.all([
-        sb.from('users').select('*'),
-        sb.from('system_settings').select('*').limit(1),
-        sb.from('packages').select('*').order('id', { ascending: true }),
-        sb.from('user_packages').select('*').order('id', { ascending: true }),
-        sb.from('deposits').select('*').order('id', { ascending: false }),
-        sb.from('withdrawals').select('*').order('id', { ascending: false }),
-        sb.from('earnings_ledger').select('*').order('id', { ascending: false }),
-        sb.from('profile_edit_requests').select('*').order('id', { ascending: false }),
-        sb.from('payout_runs').select('*').order('id', { ascending: false })
+    async function loadAllData(){
+      const uid=localStorage.getItem('aurex_user_id');
+      if(!uid){ document.getElementById('authScreen').classList.remove('hidden'); return; }
+      const [{data:users},{data:sRows},{data:pkgs},{data:upkgs},{data:deps},{data:wds},{data:earns},{data:pReqs}]=await Promise.all([
+        sb.from('users').select('*'), sb.from('system_settings').select('*').limit(1), sb.from('packages').select('*').order('id'), sb.from('user_packages').select('*').order('id'),
+        sb.from('deposits').select('*').order('id',{ascending:false}), sb.from('withdrawals').select('*').order('id',{ascending:false}), sb.from('earnings_ledger').select('*').order('id',{ascending:false}), sb.from('profile_edit_requests').select('*').order('id',{ascending:false})
       ]);
-
-      state.allUsers = users || [];
-      state.profile = state.allUsers.find((u) => u.id === uid) || state.sessionUser;
-      state.sessionUser = state.profile;
-      if (!state.profile) {
-        logout();
-        return;
-      }
-
-      if (settingsRows && settingsRows[0]) {
-        state.settings = { ...state.settings, ...settingsRows[0] };
-      }
-      state.packages = (pkgs && pkgs.length) ? pkgs : [
-        { id: 1, name: 'Starter', min_amount: 25, max_amount: 99 },
-        { id: 2, name: 'Basic', min_amount: 100, max_amount: 249 },
-        { id: 3, name: 'Standard', min_amount: 250, max_amount: 499 },
-        { id: 4, name: 'Silver', min_amount: 500, max_amount: 999 },
-        { id: 5, name: 'Gold', min_amount: 1000, max_amount: 2499 },
-        { id: 6, name: 'Platinum', min_amount: 2500, max_amount: 10000 }
-      ];
-      state.userPackages = upkgs || [];
-      state.deposits = deps || [];
-      state.withdrawals = wds || [];
-      state.earnings = earns || [];
-      state.profileRequests = profReqs || [];
-      state.payoutRuns = pRuns || [];
-
-      document.getElementById('modeAdminBtn').classList.toggle('hidden', !isAdmin());
-      setStatus(`Synced with Supabase as ${state.profile.full_name || state.profile.email} (${state.profile.role}).`);
+      state.allUsers=users||[]; state.profile=state.allUsers.find(u=>u.id===uid)||null;
+      if(!state.profile)return logout();
+      if(sRows&&sRows[0])state.settings={...state.settings,...sRows[0]};
+      state.packages=pkgs||[]; state.userPackages=upkgs||[]; state.deposits=deps||[]; state.withdrawals=wds||[]; state.earnings=earns||[]; state.profileRequests=pReqs||[];
+      setStatus(`Connected as ${state.profile.full_name||state.profile.email}`);
       render();
     }
 
-    async function buyPackage(pkgId) {
-      const pkg = state.packages.find((p) => String(p.id) === String(pkgId));
-      if (!pkg) return;
-      const amt = Number(pkg.min_amount || pkg.price || 50);
-      const rawTx = (document.getElementById('depTxId').value || '').trim();
-      const tx_hash = rawTx || ('TX-' + Math.floor(100000 + Math.random() * 900000));
-
-      const hasApprovedPkg = state.userPackages.some((p) => p.user_id === state.profile.id && p.status === 'ACTIVE');
-      const regFee = hasApprovedPkg ? 0 : Number(state.settings.registration_fee || 0);
-
-      const { error } = await sb.from('deposits').insert({
-        user_id: state.profile.id,
-        package_id: pkg.id,
-        amount: amt,
-        registration_fee: regFee,
-        tx_hash,
-        receipt_url: state.receiptDraft || null,
-        status: 'PENDING'
-      });
-
-      if (error) return setStatus('Deposit error: ' + error.message, 'err');
-      state.receiptDraft = '';
-      document.getElementById('depTxId').value = '';
-      document.getElementById('depReceipt').value = '';
-      setStatus(`Submitted deposit for ${pkg.name} ($${amt.toFixed(2)} + $${regFee.toFixed(2)} reg fee).`);
-      await loadAllData();
+    async function buyPackage(pkgId){
+      const pkg=state.packages.find(p=>String(p.id)===String(pkgId)); if(!pkg)return;
+      const amt=Number(pkg.min_amount||50);
+      const tx=(document.getElementById('depTxId').value||'').trim()||('TX-'+Math.floor(100000+Math.random()*900000));
+      const hasPkg=state.userPackages.some(p=>p.user_id===state.profile.id&&p.status==='ACTIVE');
+      const regFee=hasPkg?0:Number(state.settings.registration_fee||0);
+      const {error}=await sb.from('deposits').insert({user_id:state.profile.id,package_id:pkg.id,amount:amt,registration_fee:regFee,tx_hash:tx,receipt_url:state.receiptDraft||null,status:'PENDING'});
+      if(error)return setStatus(error.message,'err');
+      state.receiptDraft=''; document.getElementById('depTxId').value=''; document.getElementById('depReceipt').value='';
+      setStatus(`Deposit submitted for ${pkg.name}.`); await loadAllData();
     }
 
-    async function approveDeposit(id) {
-      const dep = state.deposits.find((d) => String(d.id) === String(id));
-      if (!dep || dep.status !== 'PENDING') return;
-
-      const { error } = await sb.from('deposits').update({ status: 'APPROVED', reviewed_at: new Date().toISOString() }).eq('id', dep.id);
-      if (error) return setStatus(error.message, 'err');
-
-      const pkg = state.packages.find((p) => String(p.id) === String(dep.package_id));
-      await sb.from('user_packages').insert({
-        user_id: dep.user_id,
-        package_id: dep.package_id,
-        principal_amount: dep.amount,
-        cap_2x: Number(dep.amount) * 2,
-        earned_amount: 0,
-        status: 'ACTIVE'
-      });
-
-      setStatus(`Approved Deposit #${dep.id} (${pkg?.name || 'Package'}).`);
-      await loadAllData();
+    async function requestWithdrawal(){
+      const amt=parseFloat(document.getElementById('wdAmount').value); const pass=document.getElementById('wdPass').value;
+      if(state.profile.withdrawal_password_hash&&state.profile.withdrawal_password_hash!==await sha256(pass))return setStatus('Wrong withdrawal password.','err');
+      const earns=state.earnings.filter(e=>e.user_id===state.profile.id).reduce((s,e)=>s+Number(e.amount||0),0);
+      const wds=state.withdrawals.filter(w=>w.user_id===state.profile.id&&w.status!=='REJECTED').reduce((s,w)=>s+Number(w.amount||0),0);
+      const main=Math.max(0,earns-wds);
+      if(!amt||amt<=0||amt>main)return setStatus('Insufficient Main Wallet balance.','warn');
+      const fee=amt*(Number(state.settings.withdrawal_fee_pct||2)/100);
+      const {error}=await sb.from('withdrawals').insert({user_id:state.profile.id,amount:amt,fee,net_amount:amt-fee,wallet_address:state.profile.wallet_address||'Not Set',status:'PENDING'});
+      if(error)return setStatus(error.message,'err');
+      document.getElementById('wdAmount').value=''; document.getElementById('wdPass').value='';
+      setStatus('Withdrawal request submitted.'); await loadAllData();
     }
 
-    async function rejectDeposit(id) {
-      const { error } = await sb.from('deposits').update({ status: 'REJECTED', reviewed_at: new Date().toISOString() }).eq('id', id);
-      if (error) return setStatus(error.message, 'err');
-      setStatus(`Rejected Deposit #${id}.`, 'warn');
-      await loadAllData();
+    async function submitProfileEdit(){
+      const name=document.getElementById('pName').value.trim()||state.profile.full_name;
+      const addr=document.getElementById('pAddr').value.trim()||state.profile.wallet_address;
+      const newPass=document.getElementById('pWd').value.trim();
+      const {error}=await sb.from('profile_edit_requests').insert({user_id:state.profile.id,new_full_name:name,new_wallet_address:addr,new_wallet_network:'USDT (TRC20)',new_password_hash:newPass?await sha256(newPass):null,status:'PENDING'});
+      if(error)return setStatus(error.message,'err');
+      document.getElementById('pWd').value=''; setStatus('Profile edit request sent for approval.'); await loadAllData();
     }
 
-    async function toggleBlockPkg(id) {
-      const pkg = state.userPackages.find((p) => String(p.id) === String(id));
-      if (!pkg || pkg.status === 'EXPIRED') return;
-      const nextStatus = pkg.status === 'BLOCKED' ? 'ACTIVE' : 'BLOCKED';
-      const { error } = await sb.from('user_packages').update({ status: nextStatus }).eq('id', id);
-      if (error) return setStatus(error.message, 'err');
-      setStatus(`Package #${id} set to ${nextStatus}.`, 'warn');
-      await loadAllData();
-    }
+    function render(){
+      const uid=state.profile.id;
+      document.getElementById('sessionUser').textContent=`Investor: ${state.profile.full_name||state.profile.email}`;
+      document.getElementById('sessionRefBadge').textContent=`Referral Code: ${state.profile.referral_code||'-'}`;
+      document.getElementById('wdAddrLabel').textContent=state.profile.wallet_address||'Not Set';
 
-    async function runPayout() {
-      if (!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
-      const dateStr = document.getElementById('payoutDate').value || new Date().toISOString().slice(0, 10);
-      if (state.payoutRuns.some((r) => r.run_date === dateStr)) {
-        return setStatus(`Same-day lock: Payout already run for ${dateStr}.`, 'warn');
-      }
+      const myE=state.earnings.filter(e=>e.user_id===uid);
+      const trading=myE.filter(e=>e.source==='TRADING').reduce((s,e)=>s+Number(e.amount||0),0);
+      const ib=myE.filter(e=>e.source==='IB_L1'||e.source==='IB_L2').reduce((s,e)=>s+Number(e.amount||0),0);
+      const bonus=myE.filter(e=>e.source==='BONUS').reduce((s,e)=>s+Number(e.amount||0),0);
+      const wd=state.withdrawals.filter(w=>w.user_id===uid&&w.status!=='REJECTED').reduce((s,w)=>s+Number(w.amount||0),0);
+      document.getElementById('cTrading').textContent='$'+trading.toFixed(2);
+      document.getElementById('cIB').textContent='$'+ib.toFixed(2);
+      document.getElementById('cBonus').textContent='$'+bonus.toFixed(2);
+      document.getElementById('cMain').textContent='$'+Math.max(0,(trading+ib+bonus)-wd).toFixed(2);
+      document.getElementById('cRoi').textContent=Number(state.settings.roi_pct||0.5).toFixed(1)+'%';
+      document.getElementById('cIbRate').textContent=Number(state.settings.ib_l1_pct||0.2).toFixed(1)+'%';
+      document.getElementById('cIb2Rate').textContent=Number(state.settings.ib_l2_pct||0.1).toFixed(1)+'%';
+      document.getElementById('cWorkBadge').textContent=state.settings.is_working_day?'Working Day: ACTIVE':'Working Day: OFF';
 
-      const activePkgs = state.userPackages.filter((p) => p.status === 'ACTIVE');
-      if (!activePkgs.length) return setStatus('No ACTIVE packages to pay.', 'warn');
+      const myP=state.userPackages.filter(p=>p.user_id===uid);
+      const actDep=myP.filter(p=>p.status==='ACTIVE').reduce((s,p)=>s+Number(p.principal_amount||0),0);
+      const cap=myP.reduce((s,p)=>s+Number(p.cap_2x||0),0);
+      const earned=myP.reduce((s,p)=>s+Number(p.earned_amount||0),0);
+      const rem=Math.max(0,cap-earned); const remPct=cap>0?(rem/cap)*100:0;
+      document.getElementById('bannerTitle').textContent=state.settings.banner_title||'Milestone Motivation';
+      document.getElementById('bannerText').textContent=state.settings.banner_text||'';
+      document.getElementById('bannerProgress').textContent=`Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
+      document.getElementById('bannerStatusTag').textContent=actDep>=Number(state.settings.banner_target||1000)?'Target Reached':'In Progress';
+      document.getElementById('activeDepText').textContent=`Active Deposit: $${actDep.toFixed(2)}`;
+      document.getElementById('capSummaryText').textContent=`Remaining: ${remPct.toFixed(1)}% ($${earned.toFixed(2)} / $${cap.toFixed(2)})`;
+      document.getElementById('capBar').style.width=remPct.toFixed(1)+'%';
 
-      const roiRate = Number(state.settings.roi_pct || 0.5) / 100;
-      const l1Rate = Number(state.settings.ib_l1_pct || 0.2) / 100;
-      const l2Rate = Number(state.settings.ib_l2_pct || 0.1) / 100;
+      document.getElementById('uDepositAddr').textContent=state.settings.deposit_address;
+      document.getElementById('regFeeNotice').textContent=myP.some(p=>p.status==='ACTIVE')?'1st Package Approved: Reg Fee $0.00':`1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
+      document.getElementById('pkgGrid').innerHTML=state.packages.map(p=>{const pr=Number(p.min_amount||50);return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;}).join('');
 
-      let totalPaid = 0;
-      for (const pkg of activePkgs) {
-        const rawRoi = Number(pkg.principal_amount) * roiRate;
-        const room = Math.max(0, Number(pkg.cap_2x) - Number(pkg.earned_amount));
-        const credited = Math.min(room, rawRoi);
-        if (credited <= 0) continue;
+      const thumb=s=>s?`<img src="${s}" class="receipt-thumb" alt="receipt" />`:'<span class="text-slate-500">-</span>';
+      document.getElementById('uDepBody').innerHTML=state.deposits.filter(d=>d.user_id===uid).map(d=>{const pkg=state.packages.find(p=>String(p.id)===String(d.package_id));return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;}).join('')||'<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No deposits yet.</td></tr>';
 
-        const nextEarned = Number(pkg.earned_amount) + credited;
-        const nextStatus = nextEarned >= Number(pkg.cap_2x) ? 'EXPIRED' : 'ACTIVE';
-        await sb.from('user_packages').update({ earned_amount: nextEarned, status: nextStatus }).eq('id', pkg.id);
-        await sb.from('earnings_ledger').insert({
-          user_id: pkg.user_id,
-          source: 'TRADING',
-          rate_label: `${(roiRate * 100).toFixed(1)}%`,
-          amount: credited,
-          note: `Daily ROI (${dateStr})`,
-          payout_date: dateStr
-        });
-        totalPaid += credited;
+      document.getElementById('uWdBody').innerHTML=state.withdrawals.filter(w=>w.user_id===uid).map(w=>`<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
 
-        const owner = state.allUsers.find((u) => u.id === pkg.user_id);
-        if (owner?.sponsor_id && l1Rate > 0) {
-          const l1Amt = Number(pkg.principal_amount) * l1Rate;
-          await sb.from('earnings_ledger').insert({
-            user_id: owner.sponsor_id,
-            source: 'IB_L1',
-            rate_label: `${(l1Rate * 100).toFixed(1)}%`,
-            amount: l1Amt,
-            note: `L1 IB from ${owner.full_name || owner.email}`,
-            payout_date: dateStr
-          });
-          const sponsor = state.allUsers.find((u) => u.id === owner.sponsor_id);
-          if (sponsor?.sponsor_id && l2Rate > 0) {
-            const l2Amt = Number(pkg.principal_amount) * l2Rate;
-            await sb.from('earnings_ledger').insert({
-              user_id: sponsor.sponsor_id,
-              source: 'IB_L2',
-              rate_label: `${(l2Rate * 100).toFixed(1)}%`,
-              amount: l2Amt,
-              note: `L2 IB from ${owner.full_name || owner.email}`,
-              payout_date: dateStr
-            });
-          }
-        }
-      }
+      const f=document.getElementById('earnFilter').value;
+      document.getElementById('uEarnBody').innerHTML=myE.filter(e=>f==='ALL'||e.source===f).map((e,i)=>`<tr><td class="px-4 py-3">${i+1}</td><td class="px-4 py-3">${e.payout_date||'-'}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
 
-      await sb.from('payout_runs').insert({ run_date: dateStr, total_paid: totalPaid });
-      setStatus(`Working-Day Payout ${dateStr} completed ($${totalPaid.toFixed(2)} ROI).`);
-      await loadAllData();
-    }
+      const l1=state.allUsers.filter(u=>u.sponsor_id===uid); const l1Ids=new Set(l1.map(u=>u.id)); const l2=state.allUsers.filter(u=>l1Ids.has(u.sponsor_id));
+      const refs=[...l1.map(u=>({level:'L1',u})),...l2.map(u=>({level:'L2',u}))];
+      document.getElementById('uIbBody').innerHTML=refs.map(({level,u})=>{const inv=state.userPackages.filter(p=>p.user_id===u.id&&p.status==='ACTIVE').reduce((s,p)=>s+Number(p.principal_amount||0),0);return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$0.00</td><td class="px-4 py-3">${badge(actDep>0?'Active':'Locked')}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
 
-    async function requestWithdrawal() {
-      const amt = parseFloat(document.getElementById('wdAmount').value);
-      const pass = document.getElementById('wdPass').value;
-      const passHash = await sha256(pass);
-      if (state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== passHash) {
-        return setStatus('Wrong withdrawal password.', 'err');
-      }
-
-      const myEarns = state.earnings.filter((e) => e.user_id === state.profile.id).reduce((s, e) => s + Number(e.amount || 0), 0);
-      const myWds = state.withdrawals.filter((w) => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s, w) => s + Number(w.amount || 0), 0);
-      const mainBal = Math.max(0, myEarns - myWds);
-      if (!amt || amt <= 0 || amt > mainBal) return setStatus('Insufficient Main Wallet balance.', 'warn');
-
-      const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
-      const net = amt - fee;
-      const { error } = await sb.from('withdrawals').insert({
-        user_id: state.profile.id,
-        amount: amt,
-        fee,
-        net_amount: net,
-        wallet_address: state.profile.wallet_address || 'Not Set',
-        status: 'PENDING'
-      });
-      if (error) return setStatus(error.message, 'err');
-      document.getElementById('wdAmount').value = '';
-      document.getElementById('wdPass').value = '';
-      setStatus(`Withdrawal queued ($${net.toFixed(2)} net).`);
-      await loadAllData();
-    }
-
-    async function markWithdrawalPaid(id) {
-      const { error } = await sb.from('withdrawals').update({ status: 'PAID', reviewed_at: new Date().toISOString() }).eq('id', id);
-      if (error) return setStatus(error.message, 'err');
-      setStatus(`Withdrawal #${id} marked PAID.`);
-      await loadAllData();
-    }
-
-    async function submitProfileEdit() {
-      const name = document.getElementById('pName').value.trim() || state.profile.full_name;
-      const addr = document.getElementById('pAddr').value.trim() || state.profile.wallet_address;
-      const newPass = document.getElementById('pWd').value.trim();
-      const new_password_hash = newPass ? await sha256(newPass) : null;
-
-      const { error } = await sb.from('profile_edit_requests').insert({
-        user_id: state.profile.id,
-        new_full_name: name,
-        new_wallet_address: addr,
-        new_wallet_network: 'USDT (TRC20)',
-        new_password_hash,
-        status: 'PENDING'
-      });
-      if (error) return setStatus(error.message, 'err');
-      document.getElementById('pWd').value = '';
-      setStatus('Profile edit request submitted for Admin approval.');
-      await loadAllData();
-    }
-
-    async function approveProfileReq(id) {
-      const req = state.profileRequests.find((r) => String(r.id) === String(id));
-      if (!req || req.status !== 'PENDING') return;
-      const userPatch = { full_name: req.new_full_name, wallet_address: req.new_wallet_address };
-      if (req.new_password_hash) userPatch.withdrawal_password_hash = req.new_password_hash;
-      await sb.from('users').update(userPatch).eq('id', req.user_id);
-      await sb.from('profile_edit_requests').update({ status: 'APPROVED', reviewed_at: new Date().toISOString() }).eq('id', id);
-      setStatus(`Profile edit #${id} approved.`);
-      await loadAllData();
-    }
-
-    async function rejectProfileReq(id) {
-      await sb.from('profile_edit_requests').update({ status: 'REJECTED', reviewed_at: new Date().toISOString() }).eq('id', id);
-      setStatus(`Profile edit #${id} rejected.`, 'warn');
-      await loadAllData();
-    }
-
-    function render() {
-      if (!state.profile) return;
-      const uid = state.profile.id;
-      document.getElementById('sessionUser').textContent = `User: ${state.profile.full_name || state.profile.email}`;
-      document.getElementById('sessionRoleBadge').textContent = `Role: ${state.profile.role} • Ref: ${state.profile.referral_code || '-'}`;
-      document.getElementById('wdAddrLabel').textContent = state.profile.wallet_address || 'Not Set';
-
-      const myEarns = state.earnings.filter((e) => e.user_id === uid);
-      const trading = myEarns.filter((e) => e.source === 'TRADING').reduce((s, e) => s + Number(e.amount || 0), 0);
-      const ib = myEarns.filter((e) => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s, e) => s + Number(e.amount || 0), 0);
-      const bonus = myEarns.filter((e) => e.source === 'BONUS').reduce((s, e) => s + Number(e.amount || 0), 0);
-      const withdrawn = state.withdrawals.filter((w) => w.user_id === uid && w.status !== 'REJECTED').reduce((s, w) => s + Number(w.amount || 0), 0);
-      const mainBal = Math.max(0, (trading + ib + bonus) - withdrawn);
-
-      document.getElementById('cTrading').textContent = '$' + trading.toFixed(2);
-      document.getElementById('cIB').textContent = '$' + ib.toFixed(2);
-      document.getElementById('cBonus').textContent = '$' + bonus.toFixed(2);
-      document.getElementById('cMain').textContent = '$' + mainBal.toFixed(2);
-      document.getElementById('cRoi').textContent = Number(state.settings.roi_pct || 0.5).toFixed(1) + '%';
-      document.getElementById('cIbRate').textContent = Number(state.settings.ib_l1_pct || 0.2).toFixed(1) + '%';
-      document.getElementById('cIb2Rate').textContent = Number(state.settings.ib_l2_pct || 0.1).toFixed(1) + '%';
-      document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
-
-      const myPkgs = state.userPackages.filter((p) => p.user_id === uid);
-      const activeDep = myPkgs.filter((p) => p.status === 'ACTIVE').reduce((s, p) => s + Number(p.principal_amount || 0), 0);
-      const totalCap = myPkgs.reduce((s, p) => s + Number(p.cap_2x || 0), 0);
-      const totalEarned = myPkgs.reduce((s, p) => s + Number(p.earned_amount || 0), 0);
-      const rem = Math.max(0, totalCap - totalEarned);
-      const remPct = totalCap > 0 ? (rem / totalCap) * 100 : 0;
-
-      document.getElementById('bannerTitle').textContent = state.settings.banner_title || 'Milestone Motivation';
-      document.getElementById('bannerText').textContent = state.settings.banner_text || '';
-      document.getElementById('bannerProgress').textContent = `Progress: $${activeDep.toFixed(2)} / $${Number(state.settings.banner_target || 1000).toFixed(2)}`;
-      document.getElementById('bannerStatusTag').textContent = activeDep >= Number(state.settings.banner_target || 1000) ? 'Target Reached' : 'In Progress';
-
-      document.getElementById('activeDepText').textContent = `Active Deposit: $${activeDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent = `Remaining: ${remPct.toFixed(1)}% ($${totalEarned.toFixed(2)} / $${totalCap.toFixed(2)})`;
-      document.getElementById('capBar').style.width = remPct.toFixed(1) + '%';
-
-      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address;
-      document.getElementById('sDepAddr').value = state.settings.deposit_address;
-      const hasApprovedPkg = myPkgs.some((p) => p.status === 'ACTIVE');
-      document.getElementById('regFeeNotice').textContent = hasApprovedPkg
-        ? '1st Package Approved: Registration Fee is $0.00'
-        : `1st-Package Reg Fee: $${Number(state.settings.registration_fee || 10).toFixed(2)} (locked on approval)`;
-
-      document.getElementById('pkgGrid').innerHTML = state.packages.map((p) => {
-        const price = Number(p.min_amount || p.price || 50);
-        return `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-            <div>
-              <p class="text-xs uppercase text-slate-400">${p.name}</p>
-              <p class="text-3xl font-extrabold text-white mt-1">$${price.toFixed(2)}</p>
-              <p class="text-xs text-emerald-400 mt-1">2× Lifetime Cap: $${(price * 2).toFixed(2)}</p>
-            </div>
-            <button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button>
-          </div>`;
-      }).join('');
-
-      const thumb = (src) => src ? `<img src="${src}" class="receipt-thumb" alt="receipt" />` : '<span class="text-slate-500">-</span>';
-      const myDeps = state.deposits.filter((d) => d.user_id === uid);
-      document.getElementById('uDepBody').innerHTML = myDeps.length ? myDeps.map((d) => {
-        const pkg = state.packages.find((p) => String(p.id) === String(d.package_id));
-        const total = Number(d.amount || 0) + Number(d.registration_fee || 0);
-        return `<tr>
-          <td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${pkg?.name || 'Package'}</td>
-          <td class="px-4 py-3">$${Number(d.amount || 0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee || 0).toFixed(2)}</td>
-          <td class="px-4 py-3 font-semibold text-white">$${total.toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash || '-'}</td>
-          <td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${statusBadge(d.status)}</td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No deposits submitted yet.</td></tr>';
-
-      document.getElementById('aDepBody').innerHTML = state.deposits.length ? state.deposits.map((d) => {
-        const u = state.allUsers.find((x) => x.id === d.user_id);
-        const pkg = state.packages.find((p) => String(p.id) === String(d.package_id));
-        const total = Number(d.amount || 0) + Number(d.registration_fee || 0);
-        return `<tr>
-          <td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${u?.email || d.user_id}</td><td class="px-4 py-3">${pkg?.name || 'Package'}</td>
-          <td class="px-4 py-3 font-semibold">$${total.toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash || '-'}</td>
-          <td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${statusBadge(d.status)}</td>
-          <td class="px-4 py-3 space-x-2">
-            ${d.status === 'PENDING'
-              ? `<button type="button" data-approve-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button>
-                 <button type="button" data-reject-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`
-              : '<span class="text-slate-500 text-xs">Done</span>'}
-          </td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No deposits in queue.</td></tr>';
-
-      const myWds = state.withdrawals.filter((w) => w.user_id === uid);
-      document.getElementById('uWdBody').innerHTML = myWds.length ? myWds.map((w) => `<tr>
-        <td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount || 0).toFixed(2)}</td>
-        <td class="px-4 py-3">$${Number(w.fee || 0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount || 0).toFixed(2)}</td>
-        <td class="px-4 py-3">${w.wallet_address || '-'}</td><td class="px-4 py-3">${statusBadge(w.status)}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No withdrawals requested yet.</td></tr>';
-
-      document.getElementById('aWdBody').innerHTML = state.withdrawals.length ? state.withdrawals.map((w) => `<tr>
-        <td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount || 0).toFixed(2)}</td>
-        <td class="px-4 py-3">$${Number(w.fee || 0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${Number(w.net_amount || 0).toFixed(2)}</td>
-        <td class="px-4 py-3">${w.wallet_address || '-'}</td><td class="px-4 py-3">${statusBadge(w.status)}</td>
-        <td class="px-4 py-3">${w.status === 'PENDING' ? `<button type="button" data-mark-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>` : '<span class="text-slate-500 text-xs">Completed</span>'}</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No withdrawals in queue.</td></tr>';
-
-      const earnFilter = document.getElementById('earnFilter').value;
-      const earnRows = myEarns.filter((e) => earnFilter === 'ALL' || e.source === earnFilter);
-      document.getElementById('uEarnBody').innerHTML = earnRows.length ? earnRows.map((e, i) => `<tr>
-        <td class="px-4 py-3">${i + 1}</td><td class="px-4 py-3">${e.payout_date || '-'}</td>
-        <td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label || '-'}</td>
-        <td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount || 0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note || ''}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings recorded yet.</td></tr>';
-
-      const l1Users = state.allUsers.filter((u) => u.sponsor_id === uid);
-      const l1Ids = new Set(l1Users.map((u) => u.id));
-      const l2Users = state.allUsers.filter((u) => l1Ids.has(u.sponsor_id));
-      const refRows = [
-        ...l1Users.map((u) => ({ level: 'L1', u })),
-        ...l2Users.map((u) => ({ level: 'L2', u }))
-      ];
-      document.getElementById('uIbBody').innerHTML = refRows.length ? refRows.map(({ level, u }) => {
-        const inv = state.userPackages.filter((p) => p.user_id === u.id && p.status === 'ACTIVE').reduce((s, p) => s + Number(p.principal_amount || 0), 0);
-        return `<tr>
-          <td class="px-4 py-3 font-semibold ${level === 'L1' ? 'text-sky-300' : 'text-indigo-300'}">${level}</td>
-          <td class="px-4 py-3">${u.full_name || '-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td>
-          <td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$0.00</td>
-          <td class="px-4 py-3">${statusBadge(activeDep > 0 ? 'Active' : 'Locked')}</td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
-
-      const pendProf = state.profileRequests.filter((r) => r.status === 'PENDING').length;
-      document.getElementById('uProfPendingNote').textContent = pendProf ? `${pendProf} pending profile edit request(s).` : '';
-      document.getElementById('aProfBody').innerHTML = state.profileRequests.length ? state.profileRequests.map((r) => `<tr>
-        <td class="px-4 py-3">${r.id}</td><td class="px-4 py-3">${r.new_full_name || ''} | ${r.new_wallet_address || ''}${r.new_password_hash ? ' | Password Change' : ''}</td>
-        <td class="px-4 py-3">${statusBadge(r.status)}</td>
-        <td class="px-4 py-3 space-x-2">
-          ${r.status === 'PENDING'
-            ? `<button type="button" data-approve-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button>
-               <button type="button" data-reject-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`
-            : '<span class="text-slate-500 text-xs">Done</span>'}
-        </td>
-      </tr>`).join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">No profile edit requests.</td></tr>';
-
-      document.getElementById('aUpkgBody').innerHTML = state.userPackages.length ? state.userPackages.map((p) => {
-        const pkg = state.packages.find((x) => String(x.id) === String(p.package_id));
-        return `<tr>
-          <td class="px-4 py-3">${p.id}</td><td class="px-4 py-3">${pkg?.name || 'Package'}</td>
-          <td class="px-4 py-3">$${Number(p.principal_amount || 0).toFixed(2)}</td>
-          <td class="px-4 py-3">$${Number(p.earned_amount || 0).toFixed(2)} / $${Number(p.cap_2x || 0).toFixed(2)}</td>
-          <td class="px-4 py-3">${statusBadge(p.status)}</td>
-          <td class="px-4 py-3">
-            ${p.status === 'EXPIRED' ? '<span class="text-slate-500 text-xs">Expired</span>'
-              : `<button type="button" data-toggle-pkg="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status === 'BLOCKED' ? 'bg-emerald-400 text-slate-950' : 'bg-rose-500 text-white'}">${p.status === 'BLOCKED' ? 'Unblock' : 'Block'}</button>`}
-          </td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No user packages yet.</td></tr>';
-
-      document.getElementById('bUserId').innerHTML = state.allUsers.map((u) => `<option value="${u.id}">${u.full_name || u.email} (${u.email})</option>`).join('');
-      document.getElementById('aUsersBody').innerHTML = state.allUsers.map((u) => `<tr>
-        <td class="px-4 py-2">${u.full_name || '-'}</td><td class="px-4 py-2">${u.email}</td>
-        <td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-sky-300">${u.referral_code || '-'}</td>
-        <td class="px-4 py-2 text-slate-400 text-xs">${u.sponsor_id || '-'}</td>
-      </tr>`).join('');
-
-      document.getElementById('pName').value = state.profile.full_name || '';
-      document.getElementById('pEmail').value = state.profile.email || '';
-      document.getElementById('pAddr').value = state.profile.wallet_address || '';
-      document.getElementById('sRoi').value = state.settings.roi_pct;
-      document.getElementById('sIb').value = state.settings.ib_l1_pct;
-      document.getElementById('sIb2').value = state.settings.ib_l2_pct;
-      document.getElementById('sFee').value = state.settings.withdrawal_fee_pct;
-      document.getElementById('sReg').value = state.settings.registration_fee;
-      document.getElementById('bnTitle').value = state.settings.banner_title || '';
-      document.getElementById('bnText').value = state.settings.banner_text || '';
-      document.getElementById('bnTarget').value = state.settings.banner_target || 1000;
-
-      document.getElementById('aAct').textContent = state.userPackages.filter((p) => p.status === 'ACTIVE').length;
-      document.getElementById('aBlk').textContent = state.userPackages.filter((p) => p.status === 'BLOCKED').length;
-      document.getElementById('aPDep').textContent = state.deposits.filter((d) => d.status === 'PENDING').length;
-      document.getElementById('aPWd').textContent = state.withdrawals.filter((w) => w.status === 'PENDING').length;
-      document.getElementById('aPProf').textContent = pendProf;
-      document.getElementById('aWork').textContent = state.settings.is_working_day ? 'YES' : 'NO';
-
-      if (!document.getElementById('payoutDate').value) {
-        document.getElementById('payoutDate').value = new Date().toISOString().slice(0, 10);
-      }
+      const pend=state.profileRequests.filter(r=>r.user_id===uid&&r.status==='PENDING').length;
+      document.getElementById('uProfPendingNote').textContent=pend?`${pend} pending edit request(s).`:'';
+      document.getElementById('pName').value=state.profile.full_name||''; document.getElementById('pEmail').value=state.profile.email||''; document.getElementById('pAddr').value=state.profile.wallet_address||'';
       drawQr();
     }
 
-    document.getElementById('authTabLogin').addEventListener('click', () => {
-      document.getElementById('authTabLogin').className = 'py-2 rounded-lg text-xs font-bold bg-sky-400 text-slate-950';
-      document.getElementById('authTabRegister').className = 'py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800';
-      document.getElementById('loginForm').classList.remove('hidden');
-      document.getElementById('registerForm').classList.add('hidden');
-    });
-    document.getElementById('authTabRegister').addEventListener('click', () => {
-      document.getElementById('authTabRegister').className = 'py-2 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950';
-      document.getElementById('authTabLogin').className = 'py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800';
-      document.getElementById('registerForm').classList.remove('hidden');
-      document.getElementById('loginForm').classList.add('hidden');
-    });
-    document.getElementById('loginForm').addEventListener('submit', handleLogin);
-    document.getElementById('registerForm').addEventListener('submit', handleRegister);
-    document.getElementById('btnLogout').addEventListener('click', logout);
-    document.getElementById('btnLogoutMobile').addEventListener('click', logout);
-    document.getElementById('btnRefreshAll').addEventListener('click', loadAllData);
-
-    document.getElementById('btnMobileMenu').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('hidden'));
-    document.getElementById('modeUserBtn').addEventListener('click', () => setMode('USER'));
-    document.getElementById('modeAdminBtn').addEventListener('click', () => setMode('ADMIN'));
-    document.querySelectorAll('.nav-item').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
-
-    document.getElementById('btnWithdraw').addEventListener('click', requestWithdrawal);
-    document.getElementById('btnToggleQr').addEventListener('click', () => { document.getElementById('qrBox').classList.toggle('hidden'); drawQr(); });
-    document.getElementById('depReceipt').addEventListener('change', (ev) => {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { state.receiptDraft = reader.result; setStatus(`Receipt attached (${file.name}).`); };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('pkgGrid').addEventListener('click', (ev) => { const b = ev.target.closest('[data-buy-pkg]'); if (b) buyPackage(b.dataset.buyPkg); });
-    document.getElementById('aDepBody').addEventListener('click', (ev) => {
-      const a = ev.target.closest('[data-approve-dep]'); const r = ev.target.closest('[data-reject-dep]');
-      if (a) approveDeposit(a.dataset.approveDep); if (r) rejectDeposit(r.dataset.rejectDep);
-    });
-    document.getElementById('aWdBody').addEventListener('click', (ev) => { const p = ev.target.closest('[data-mark-paid]'); if (p) markWithdrawalPaid(p.dataset.markPaid); });
-    document.getElementById('aProfBody').addEventListener('click', (ev) => {
-      const a = ev.target.closest('[data-approve-prof]'); const r = ev.target.closest('[data-reject-prof]');
-      if (a) approveProfileReq(a.dataset.approveProf); if (r) rejectProfileReq(r.dataset.rejectProf);
-    });
-    document.getElementById('aUpkgBody').addEventListener('click', (ev) => { const t = ev.target.closest('[data-toggle-pkg]'); if (t) toggleBlockPkg(t.dataset.togglePkg); });
-
-    document.getElementById('earnFilter').addEventListener('change', render);
-    document.getElementById('btnSaveProfile').addEventListener('click', submitProfileEdit);
-    document.getElementById('btnRunPayout').addEventListener('click', runPayout);
-
-    document.getElementById('btnSaveSettings').addEventListener('click', async () => {
-      const patch = {
-        roi_pct: parseFloat(document.getElementById('sRoi').value) || 0.5,
-        ib_l1_pct: parseFloat(document.getElementById('sIb').value) || 0.2,
-        ib_l2_pct: parseFloat(document.getElementById('sIb2').value) || 0.1,
-        withdrawal_fee_pct: parseFloat(document.getElementById('sFee').value) || 2.0,
-        registration_fee: parseFloat(document.getElementById('sReg').value) || 10.0
-      };
-      await sb.from('system_settings').update(patch).eq('id', state.settings.id);
-      setStatus('Live rates and fees saved to Supabase.');
-      await loadAllData();
-    });
-
-    document.getElementById('btnAddBonus').addEventListener('click', async () => {
-      const user_id = document.getElementById('bUserId').value;
-      const amount = parseFloat(document.getElementById('bAmt').value);
-      const note = (document.getElementById('bNote').value || '').trim() || 'Manual/Milestone Bonus';
-      if (!amount || amount <= 0) return setStatus('Enter valid bonus amount.', 'warn');
-      await sb.from('earnings_ledger').insert({
-        user_id,
-        source: 'BONUS',
-        rate_label: 'Manual',
-        amount,
-        note,
-        payout_date: new Date().toISOString().slice(0, 10)
-      });
-      document.getElementById('bAmt').value = '';
-      document.getElementById('bNote').value = '';
-      setStatus(`Credited $${amount.toFixed(2)} bonus.`);
-      await loadAllData();
-    });
-
-    document.getElementById('btnSaveBanner').addEventListener('click', async () => {
-      await sb.from('system_settings').update({
-        banner_title: document.getElementById('bnTitle').value.trim(),
-        banner_text: document.getElementById('bnText').value.trim(),
-        banner_target: parseFloat(document.getElementById('bnTarget').value) || 1000
-      }).eq('id', state.settings.id);
-      setStatus('Milestone banner updated.');
-      await loadAllData();
-    });
-
-    document.getElementById('btnSaveAddr').addEventListener('click', async () => {
-      const addr = document.getElementById('sDepAddr').value.trim();
-      if (!addr) return;
-      await sb.from('system_settings').update({ deposit_address: addr }).eq('id', state.settings.id);
-      setStatus('Binance deposit address updated.');
-      await loadAllData();
-    });
-
-    document.getElementById('btnAddPkg').addEventListener('click', async () => {
-      const name = document.getElementById('nPkgName').value.trim();
-      const price = parseFloat(document.getElementById('nPkgPrice').value);
-      if (!name || !price || price <= 0) return;
-      await sb.from('packages').insert({ name, min_amount: price, max_amount: price });
-      document.getElementById('nPkgName').value = '';
-      document.getElementById('nPkgPrice').value = '';
-      setStatus(`Added package: ${name}.`);
-      await loadAllData();
-    });
-
-    document.getElementById('btnToggleWork').addEventListener('click', async () => {
-      const nextVal = !state.settings.is_working_day;
-      await sb.from('system_settings').update({ is_working_day: nextVal }).eq('id', state.settings.id);
-      setStatus(`Working Day set to ${nextVal ? 'YES' : 'NO'}.`);
-      await loadAllData();
-    });
-
+    document.getElementById('authTabLogin').addEventListener('click',()=>{document.getElementById('loginForm').classList.remove('hidden');document.getElementById('registerForm').classList.add('hidden');});
+    document.getElementById('authTabRegister').addEventListener('click',()=>{document.getElementById('registerForm').classList.remove('hidden');document.getElementById('loginForm').classList.add('hidden');});
+    document.getElementById('loginForm').addEventListener('submit',handleLogin); document.getElementById('registerForm').addEventListener('submit',handleRegister);
+    document.getElementById('btnLogout').addEventListener('click',logout); document.getElementById('btnLogoutMobile').addEventListener('click',logout);
+    document.getElementById('btnRefreshAll').addEventListener('click',loadAllData); document.getElementById('btnMobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('hidden'));
+    document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+    document.getElementById('btnWithdraw').addEventListener('click',requestWithdrawal); document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
+    document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
+    document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
+    document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
+    document.getElementById('earnFilter').addEventListener('change',render);
     loadAllData();
   </script>
 </body>
