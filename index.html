@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUREX CAPITAL — Investment & IB Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #243044;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --gold: #eab308;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .banner { background: linear-gradient(90deg, rgba(234,179,8,.18), rgba(34,197,94,.12)); border: 1px solid rgba(234,179,8,.45); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }
+    input, select, button { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: #0d131d; color: var(--text); margin-top: 6px; }
+    button { background: var(--gold); color: #0b0f17; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs button { width: auto; padding: 9px 14px; }
+    .kpi { font-size: 22px; font-weight: 800; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    .bar { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--ok); }
+    .hidden { display: none; }
+    .flex { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #1e293b; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="flex" style="margin-bottom:14px;">
+    <div>
+      <h2 style="margin:0;color:var(--gold);">AUREX CAPITAL</h2>
+      <div class="muted">Supabase-Connected Investment, 2× Cap & IB Platform</div>
+    </div>
+    <div id="sessionBar" class="hidden" style="display:flex;gap:8px;align-items:center;">
+      <span id="whoami" class="pill"></span>
+      <button class="secondary" style="width:auto;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div id="promoBanner" class="banner hidden">
+    <strong id="bannerTitle"></strong>
+    <div id="bannerText" class="muted" style="color:#e6edf7;margin-top:4px;"></div>
+  </div>
+
+  <!-- AUTH -->
+  <div id="authView" class="card">
+    <div class="tabs">
+      <button onclick="switchAuth('login')">Login</button>
+      <button class="secondary" onclick="switchAuth('register')">Register</button>
+    </div>
+    <div id="loginBox">
+      <div class="row">
+        <div><label class="muted">Email</label><input id="loginEmail" type="email" /></div>
+        <div><label class="muted">Password</label><input id="loginPass" type="password" /></div>
+      </div>
+      <div style="margin-top:12px;"><button onclick="login()">Sign In</button></div>
+    </div>
+    <div id="registerBox" class="hidden">
+      <div class="row">
+        <div><label class="muted">Full Name</label><input id="regName" /></div>
+        <div><label class="muted">Email</label><input id="regEmail" type="email" /></div>
+        <div><label class="muted">Password</label><input id="regPass" type="password" /></div>
+        <div><label class="muted">Referral Code (Optional)</label><input id="regRef" /></div>
+      </div>
+      <div style="margin-top:12px;"><button onclick="registerUser()">Create Account</button></div>
+    </div>
+    <div id="authMsg" class="muted" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" class="hidden">
+    <div class="tabs">
+      <button onclick="showTab('overview')">Overview</button>
+      <button class="secondary" onclick="showTab('invest')">Invest (Binance)</button>
+      <button class="secondary" onclick="showTab('withdraw')">Withdraw</button>
+      <button class="secondary" onclick="showTab('profile')">Profile Request</button>
+      <button id="adminTabBtn" class="secondary hidden" onclick="showTab('admin')">Admin Panel</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview">
+      <div class="row" style="margin-bottom:14px;">
+        <div class="card"><div class="muted">Main Balance</div><div id="kpiMain" class="kpi">$0.00</div></div>
+        <div class="card"><div class="muted">Bonus Balance</div><div id="kpiBonus" class="kpi">$0.00</div></div>
+        <div class="card"><div class="muted">Total Withdrawn</div><div id="kpiWithdrawn" class="kpi">$0.00</div></div>
+        <div class="card"><div class="muted">My Referral Code</div><div id="kpiRef" class="kpi" style="font-size:17px;">-</div></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Active Packages (2× Lifetime Cap Progress)</h3>
+        <table>
+          <thead><tr><th>Package</th><th>Principal</th><th>Daily ROI</th><th>Earned / 2× Cap</th><th>Progress</th><th>Status</th></tr></thead>
+          <tbody id="pkgTable"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Earnings Ledger</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Note</th></tr></thead>
+          <tbody id="ledgerTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INVEST -->
+    <div id="tab-invest" class="card hidden">
+      <h3 style="margin-top:0;">Submit Binance Deposit</h3>
+      <p class="muted">Send USDT to: <strong id="companyWallet"></strong> (<span id="companyNet"></span>) · First package registration fee: $<span id="regFeeVal">10</span></p>
+      <div class="row">
+        <div><label class="muted">Package</label><select id="depPkg"></select></div>
+        <div><label class="muted">Amount (USD)</label><input id="depAmt" type="number" step="0.01" /></div>
+        <div><label class="muted">Binance TxID / Hash</label><input id="depTx" /></div>
+      </div>
+      <div style="margin-top:12px;"><button onclick="submitDeposit()">Submit for Admin Approval</button></div>
+      <h4 style="margin-top:20px;">My Deposits</h4>
+      <table><thead><tr><th>Date</th><th>Amount</th><th>TxID</th><th>Status</th></tr></thead><tbody id="myDeposits"></tbody></table>
+    </div>
+
+    <!-- WITHDRAW -->
+    <div id="tab-withdraw" class="card hidden">
+      <h3 style="margin-top:0;">Request Withdrawal</h3>
+      <p class="muted">Fee: <span id="wdFeePct">5</span>% · Minimum: $<span id="wdMinVal">10</span></p>
+      <div class="row">
+        <div><label class="muted">Amount (USD)</label><input id="wdAmt" type="number" step="0.01" /></div>
+        <div><label class="muted">Wallet Address</label><input id="wdWallet" /></div>
+        <div><label class="muted">Network</label><input id="wdNet" value="TRC20" /></div>
+      </div>
+      <div style="margin-top:12px;"><button onclick="submitWithdraw()">Submit Withdrawal</button></div>
+      <h4 style="margin-top:20px;">Withdrawal History</h4>
+      <table><thead><tr><th>Date</th><th>Amount</th><th>Fee</th><th>Net</th><th>Status</th></tr></thead><tbody id="myWithdrawals"></tbody></table>
+    </div>
+
+    <!-- PROFILE REQUEST -->
+    <div id="tab-profile" class="card hidden">
+      <h3 style="margin-top:0;">Request Profile / Wallet Edit (Admin Approval)</h3>
+      <div class="row">
+        <div><label class="muted">New Full Name</label><input id="profName" /></div>
+        <div><label class="muted">New Wallet Address</label><input id="profWallet" /></div>
+        <div><label class="muted">Network</label><input id="profNet" value="TRC20" /></div>
+        <div><label class="muted">New Password (Optional)</label><input id="profPass" type="password" /></div>
+      </div>
+      <div style="margin-top:12px;"><button onclick="submitProfileReq()">Send Request</button></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="tab-admin" class="card hidden">
+      <div class="flex">
+        <h3 style="margin:0;">Admin Queue & Controls</h3>
+        <button style="width:auto;" onclick="runDailyPayout()">Run Working-Day ROI Payout</button>
+      </div>
+      <h4>System Settings & Banner</h4>
+      <div class="row">
+        <div><label class="muted">Company Binance Wallet</label><input id="admWallet" /></div>
+        <div><label class="muted">Banner Title</label><input id="admBannerTitle" /></div>
+        <div><label class="muted">Banner Text</label><input id="admBannerText" /></div>
+      </div>
+      <div style="margin-top:10px;"><button class="secondary" style="width:auto;" onclick="saveSettings()">Save Settings</button></div>
+
+      <h4>Pending Deposits</h4>
+      <table><thead><tr><th>User</th><th>Amount</th><th>TxID</th><th>Action</th></tr></thead><tbody id="admDeposits"></tbody></table>
+
+      <h4>Pending Withdrawals</h4>
+      <table><thead><tr><th>User</th><th>Net</th><th>Wallet</th><th>Action</th></tr></thead><tbody id="admWithdrawals"></tbody></table>
+
+      <h4>Pending Profile Edit Requests</h4>
+      <table><thead><tr><th>User</th><th>New Name</th><th>New Wallet</th><th>Action</th></tr></thead><tbody id="admProfiles"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://zmddebfagxmpyhzbysoj.supabase.co";
+  const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = null;
+  let settings = null;
+  let packagesList = [];
+
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function switchAuth(mode) {
+    document.getElementById("loginBox").classList.toggle("hidden", mode !== "login");
+    document.getElementById("registerBox").classList.toggle("hidden", mode !== "register");
+  }
+
+  function showTab(name) {
+    ["overview","invest","withdraw","profile","admin"].forEach(t => {
+      document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+    });
+  }
+
+  async function loadSettingsAndBanner() {
+    const { data } = await sb.from("system_settings").select("*").eq("id", 1).single();
+    if (!data) return;
+    settings = data;
+    const banner = document.getElementById("promoBanner");
+    if (data.bonus_banner_enabled) {
+      banner.classList.remove("hidden");
+      document.getElementById("bannerTitle").textContent = data.bonus_banner_title || "";
+      document.getElementById("bannerText").textContent = data.bonus_banner_text || "";
+    } else {
+      banner.classList.add("hidden");
+    }
+    document.getElementById("companyWallet").textContent = data.binance_wallet_address;
+    document.getElementById("companyNet").textContent = data.binance_network;
+    document.getElementById("regFeeVal").textContent = data.first_pkg_reg_fee_usd;
+    document.getElementById("wdFeePct").textContent = data.withdrawal_fee_pct;
+    document.getElementById("wdMinVal").textContent = data.min_withdrawal_usd;
+    document.getElementById("admWallet").value = data.binance_wallet_address;
+    document.getElementById("admBannerTitle").value = data.bonus_banner_title || "";
+    document.getElementById("admBannerText").value = data.bonus_banner_text || "";
+  }
+
+  async function registerUser() {
+    const full_name = document.getElementById("regName").value.trim();
+    const email = document.getElementById("regEmail").value.trim().toLowerCase();
+    const pass = document.getElementById("regPass").value;
+    const refCode = document.getElementById("regRef").value.trim();
+    if (!full_name || !email || !pass) return setAuthMsg("Fill all required fields.");
+
+    let referred_by = null;
+    if (refCode) {
+      const { data: sponsor } = await sb.from("users").select("id").eq("referral_code", refCode).single();
+      if (sponsor) referred_by = sponsor.id;
+    }
+    const password_hash = await sha256(pass);
+    const referral_code = "AX" + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    const { error } = await sb.from("users").insert({
+      full_name, email, password_hash, referral_code, referred_by
+    });
+    if (error) return setAuthMsg(error.message);
+    setAuthMsg("Account created! Switch to Login.");
+  }
+
+  async function login() {
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password_hash = await sha256(document.getElementById("loginPass").value);
+    const { data, error } = await sb.from("users").select("*").eq("email", email).eq("password_hash", password_hash).single();
+    if (error || !data) return setAuthMsg("Invalid email or password.");
+    if (data.status === "BLOCKED") return setAuthMsg("Account is blocked.");
+    currentUser = data;
+    localStorage.setItem("aurex_uid", data.id);
+    initApp();
+  }
+
+  function logout() {
+    localStorage.removeItem("aurex_uid");
+    currentUser = null;
+    location.reload();
+  }
+
+  function setAuthMsg(msg) { document.getElementById("authMsg").textContent = msg; }
+
+  async function initApp() {
+    document.getElementById("authView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("sessionBar").classList.remove("hidden");
+    document.getElementById("whoami").textContent = `${currentUser.full_name} (${currentUser.role})`;
+    if (currentUser.role === "ADMIN") document.getElementById("adminTabBtn").classList.remove("hidden");
+
+    await loadSettingsAndBanner();
+    const { data: pkgs } = await sb.from("packages").select("*").eq("is_active", true);
+    packagesList = pkgs || [];
+    document.getElementById("depPkg").innerHTML = packagesList.map(p =>
+      `<option value="${p.id}">${p.name} ($${p.min_usd} - $${p.max_usd})</option>`
+    ).join("");
+
+    await refreshDashboard();
+  }
+
+  async function refreshDashboard() {
+    const { data: freshUser } = await sb.from("users").select("*").eq("id", currentUser.id).single();
+    if (freshUser) currentUser = freshUser;
+
+    document.getElementById("kpiMain").textContent = "$" + Number(currentUser.main_balance_usd || 0).toFixed(2);
+    document.getElementById("kpiBonus").textContent = "$" + Number(currentUser.bonus_balance_usd || 0).toFixed(2);
+    document.getElementById("kpiWithdrawn").textContent = "$" + Number(currentUser.total_withdrawn_usd || 0).toFixed(2);
+    document.getElementById("kpiRef").textContent = currentUser.referral_code;
+
+    const { data: upkgs } = await sb.from("user_packages").select("*, packages(name)").eq("user_id", currentUser.id).order("created_at", { ascending: false });
+    document.getElementById("pkgTable").innerHTML = (upkgs || []).map(u => {
+      const pct = Math.min(100, (Number(u.earned_usd) / Number(u.cap_2x_usd || 1)) * 100);
+      return `<tr>
+        <td>${u.packages?.name || "Package"}</td>
+        <td>$${Number(u.principal_usd).toFixed(2)}</td>
+        <td>${u.daily_roi_pct}%</td>
+        <td>$${Number(u.earned_usd).toFixed(2)} / $${Number(u.cap_2x_usd).toFixed(2)}</td>
+        <td><div class="bar"><i style="width:${pct}%"></i></div></td>
+        <td><span class="pill">${u.status}</span></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="6" class="muted">No packages yet.</td></tr>`;
+
+    const { data: ledger } = await sb.from("earnings_ledger").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(30);
+    document.getElementById("ledgerTable").innerHTML = (ledger || []).map(l =>
+      `<tr><td>${l.payout_date}</td><td>${l.source_type}</td><td>$${Number(l.amount_usd).toFixed(4)}</td><td>${l.note || ""}</td></tr>`
+    ).join("") || `<tr><td colspan="4" class="muted">No earnings yet.</td></tr>`;
+
+    const { data: deps } = await sb.from("deposits").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false });
+    document.getElementById("myDeposits").innerHTML = (deps || []).map(d =>
+      `<tr><td>${d.created_at?.slice(0,10)}</td><td>$${d.amount_usd}</td><td>${d.tx_id}</td><td>${d.status}</td></tr>`
+    ).join("");
+
+    const { data: wds } = await sb.from("withdrawals").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false });
+    document.getElementById("myWithdrawals").innerHTML = (wds || []).map(w =>
+      `<tr><td>${w.created_at?.slice(0,10)}</td><td>$${w.amount_usd}</td><td>$${w.fee_usd}</td><td>$${w.net_usd}</td><td>${w.status}</td></tr>`
+    ).join("");
+
+    if (currentUser.role === "ADMIN") await loadAdminQueues();
+  }
+
+  async function submitDeposit() {
+    const package_id = document.getElementById("depPkg").value;
+    const amount_usd = Number(document.getElementById("depAmt").value);
+    const tx_id = document.getElementById("depTx").value.trim();
+    const pkg = packagesList.find(p => p.id === package_id);
+    if (!pkg || amount_usd < pkg.min_usd || amount_usd > pkg.max_usd) return alert("Amount outside package range.");
+    if (!tx_id) return alert("TxID required.");
+    const reg_fee_usd = currentUser.first_pkg_fee_paid ? 0 : Number(settings?.first_pkg_reg_fee_usd || 0);
+    const { error } = await sb.from("deposits").insert({ user_id: currentUser.id, package_id, amount_usd, reg_fee_usd, tx_id });
+    if (error) return alert(error.message);
+    alert("Deposit submitted for approval.");
+    refreshDashboard();
+  }
+
+  async function submitWithdraw() {
+    const amount_usd = Number(document.getElementById("wdAmt").value);
+    const wallet_address = document.getElementById("wdWallet").value.trim();
+    const wallet_network = document.getElementById("wdNet").value.trim() || "TRC20";
+    const minW = Number(settings?.min_withdrawal_usd || 10);
+    if (amount_usd < minW) return alert("Minimum withdrawal is $" + minW);
+    if (amount_usd > Number(currentUser.main_balance_usd)) return alert("Insufficient main balance.");
+    const fee_usd = Number((amount_usd * Number(settings?.withdrawal_fee_pct || 5) / 100).toFixed(2));
+    const net_usd = Number((amount_usd - fee_usd).toFixed(2));
+    const { error } = await sb.from("withdrawals").insert({ user_id: currentUser.id, amount_usd, fee_usd, net_usd, wallet_address, wallet_network });
+    if (error) return alert(error.message);
+    alert("Withdrawal requested.");
+    refreshDashboard();
+  }
+
+  async function submitProfileReq() {
+    const new_full_name = document.getElementById("profName").value.trim() || null;
+    const new_wallet_address = document.getElementById("profWallet").value.trim() || null;
+    const new_wallet_network = document.getElementById("profNet").value.trim() || null;
+    const rawPass = document.getElementById("profPass").value;
+    const new_password_hash = rawPass ? await sha256(rawPass) : null;
+    const { error } = await sb.from("profile_edit_requests").insert({
+      user_id: currentUser.id, new_full_name, new_wallet_address, new_wallet_network, new_password_hash
+    });
+    if (error) return alert(error.message);
+    alert("Profile request sent to Admin.");
+  }
+
+  async function loadAdminQueues() {
+    const { data: deps } = await sb.from("deposits").select("*, users(email)").eq("status", "PENDING");
+    document.getElementById("admDeposits").innerHTML = (deps || []).map(d =>
+      `<tr><td>${d.users?.email}</td><td>$${d.amount_usd}</td><td>${d.tx_id}</td><td>
+        <button style="width:auto;" onclick="approveDeposit('${d.id}')">Approve</button>
+        <button class="secondary" style="width:auto;" onclick="rejectRow('deposits','${d.id}')">Reject</button>
+      </td></tr>`
+    ).join("");
+
+    const { data: wds } = await sb.from("withdrawals").select("*, users(email)").eq("status", "PENDING");
+    document.getElementById("admWithdrawals").innerHTML = (wds || []).map(w =>
+      `<tr><td>${w.users?.email}</td><td>$${w.net_usd}</td><td>${w.wallet_address}</td><td>
+        <button style="width:auto;" onclick="approveWithdrawal('${w.id}')">Approve</button>
+        <button class="secondary" style="width:auto;" onclick="rejectRow('withdrawals','${w.id}')">Reject</button>
+      </td></tr>`
+    ).join("");
+
+    const { data: profs } = await sb.from("profile_edit_requests").select("*, users(email)").eq("status", "PENDING");
+    document.getElementById("admProfiles").innerHTML = (profs || []).map(p =>
+      `<tr><td>${p.users?.email}</td><td>${p.new_full_name || "-"}</td><td>${p.new_wallet_address || "-"}</td><td>
+        <button style="width:auto;" onclick="approveProfile('${p.id}')">Approve</button>
+        <button class="secondary" style="width:auto;" onclick="rejectRow('profile_edit_requests','${p.id}')">Reject</button>
+      </td></tr>`
+    ).join("");
+  }
+
+  async function approveDeposit(id) {
+    const { data: d } = await sb.from("deposits").select("*").eq("id", id).single();
+    const { data: pkg } = await sb.from("packages").select("*").eq("id", d.package_id).single();
+    const { data: u } = await sb.from("users").select("*").eq("id", d.user_id).single();
+
+    await sb.from("deposits").update({ status: "APPROVED", reviewed_at: new Date().toISOString() }).eq("id", id);
+    await sb.from("user_packages").insert({
+      user_id: d.user_id, package_id: d.package_id, deposit_id: d.id,
+      principal_usd: d.amount_usd, daily_roi_pct: pkg.daily_roi_pct, cap_2x_usd: Number(d.amount_usd) * 2
+    });
+    await sb.from("users").update({ first_pkg_fee_paid: true }).eq("id", d.user_id);
+
+    // L1 & L2 IB commissions
+    const l1Pct = Number(settings?.l1_ib_pct || 5) / 100;
+    const l2Pct = Number(settings?.l2_ib_pct || 2) / 100;
+    if (u.referred_by) {
+      const { data: l1 } = await sb.from("users").select("*").eq("id", u.referred_by).single();
+      if (l1) {
+        const amt1 = Number(d.amount_usd) * l1Pct;
+        await sb.from("users").update({ main_balance_usd: Number(l1.main_balance_usd) + amt1 }).eq("id", l1.id);
+        await sb.from("earnings_ledger").insert({ user_id: l1.id, source_type: "IB_L1", amount_usd: amt1, note: `L1 IB from ${u.email}` });
+        if (l1.referred_by) {
+          const { data: l2 } = await sb.from("users").select("*").eq("id", l1.referred_by).single();
+          if (l2) {
+            const amt2 = Number(d.amount_usd) * l2Pct;
+            await sb.from("users").update({ main_balance_usd: Number(l2.main_balance_usd) + amt2 }).eq("id", l2.id);
+            await sb.from("earnings_ledger").insert({ user_id: l2.id, source_type: "IB_L2", amount_usd: amt2, note: `L2 IB from ${u.email}` });
+          }
+        }
+      }
+    }
+    refreshDashboard();
+  }
+
+  async function approveWithdrawal(id) {
+    const { data: w } = await sb.from("withdrawals").select("*").eq("id", id).single();
+    const { data: u } = await sb.from("users").select("*").eq("id", w.user_id).single();
+    await sb.from("withdrawals").update({ status: "APPROVED", reviewed_at: new Date().toISOString() }).eq("id", id);
+    await sb.from("users").update({
+      main_balance_usd: Math.max(0, Number(u.main_balance_usd) - Number(w.amount_usd)),
+      total_withdrawn_usd: Number(u.total_withdrawn_usd) + Number(w.amount_usd)
+    }).eq("id", u.id);
+    refreshDashboard();
+  }
+
+  async function approveProfile(id) {
+    const { data: p } = await sb.from("profile_edit_requests").select("*").eq("id", id).single();
+    const patch = {};
+    if (p.new_full_name) patch.full_name = p.new_full_name;
+    if (p.new_wallet_address) patch.wallet_address = p.new_wallet_address;
+    if (p.new_wallet_network) patch.wallet_network = p.new_wallet_network;
+    if (p.new_password_hash) patch.password_hash = p.new_password_hash;
+    await sb.from("users").update(patch).eq("id", p.user_id);
+    await sb.from("profile_edit_requests").update({ status: "APPROVED", reviewed_at: new Date().toISOString() }).eq("id", id);
+    refreshDashboard();
+  }
+
+  async function rejectRow(table, id) {
+    await sb.from(table).update({ status: "REJECTED", reviewed_at: new Date().toISOString() }).eq("id", id);
+    refreshDashboard();
+  }
+
+  async function saveSettings() {
+    await sb.from("system_settings").update({
+      binance_wallet_address: document.getElementById("admWallet").value.trim(),
+      bonus_banner_title: document.getElementById("admBannerTitle").value.trim(),
+      bonus_banner_text: document.getElementById("admBannerText").value.trim(),
+      updated_at: new Date().toISOString()
+    }).eq("id", 1);
+    alert("Settings saved.");
+    loadSettingsAndBanner();
+  }
+
+  async function runDailyPayout() {
+    const today = new Date().toISOString().slice(0, 10);
+    const { error: runErr } = await sb.from("payout_runs").insert({ run_date: today, triggered_by: "ADMIN" });
+    if (runErr) return alert("Payout already executed for " + today);
+
+    const { data: activePkgs } = await sb.from("user_packages").select("*").eq("status", "ACTIVE");
+    let totalPaid = 0;
+    for (const up of (activePkgs || [])) {
+      const remaining = Number(up.cap_2x_usd) - Number(up.earned_usd);
+      if (remaining <= 0) continue;
+      const rawRoi = Number(up.principal_usd) * (Number(up.daily_roi_pct) / 100);
+      const pay = Math.min(rawRoi, remaining);
+      const newEarned = Number(up.earned_usd) + pay;
+      const completed = newEarned >= Number(up.cap_2x_usd);
+      await sb.from("user_packages").update({
+        earned_usd: newEarned,
+        status: completed ? "COMPLETED" : "ACTIVE",
+        completed_at: completed ? new Date().toISOString() : null
+      }).eq("id", up.id);
+
+      const { data: u } = await sb.from("users").select("main_balance_usd").eq("id", up.user_id).single();
+      await sb.from("users").update({ main_balance_usd: Number(u.main_balance_usd) + pay }).eq("id", up.user_id);
+      await sb.from("earnings_ledger").insert({ user_id: up.user_id, user_package_id: up.id, source_type: "ROI", amount_usd: pay, note: "Daily ROI payout" });
+      totalPaid += pay;
+    }
+    await sb.from("payout_runs").update({ total_amount_usd: totalPaid, total_users_paid: (activePkgs || []).length }).eq("run_date", today);
+    alert("Payout finished: $" + totalPaid.toFixed(4));
+    refreshDashboard();
+  }
+
+  (async () => {
+    await loadSettingsAndBanner();
+    const savedUid = localStorage.getItem("aurex_uid");
+    if (savedUid) {
+      const { data } = await sb.from("users").select("*").eq("id", savedUid).single();
+      if (data && data.status === "ACTIVE") { currentUser = data; initApp(); }
+    }
+  })();
+</script>
+</body>
+</html>
