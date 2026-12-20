@@ -487,7 +487,7 @@
 
     // ---- USER ACTIONS ----
     async function buyPackage(pkgId){
-      const amt = Number(pkg.min_usd || pkg.min_amount || 50);
+      amt = Number(pkg.min_usd || pkg.min_amount || 50);
       const amt=Number(pkg.min_amount||50);
       const tx=(document.getElementById('depTxId').value||'').trim()||('TX-'+Math.floor(100000+Math.random()*900000));
       const hasPkg=state.userPackages.some(p=>p.user_id===state.profile.id&&p.status==='ACTIVE');
