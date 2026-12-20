@@ -184,7 +184,7 @@
 
 <script>
   const SUPABASE_URL = "https://zmddebfagxmpyhzbysoj.supabase.co";
-  const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+  const SUPABASE_KEY = "sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let currentUser = null;
@@ -407,7 +407,6 @@
     });
     await sb.from("users").update({ first_pkg_fee_paid: true }).eq("id", d.user_id);
 
-    // L1 & L2 IB commissions
     const l1Pct = Number(settings?.l1_ib_pct || 5) / 100;
     const l2Pct = Number(settings?.l2_ib_pct || 2) / 100;
     if (u.referred_by) {
