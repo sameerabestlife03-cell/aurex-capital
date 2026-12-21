@@ -18,7 +18,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
-  <!-- AUTH SCREEN -->
+  <!-- AUTH SCREEN (SINGLE ENTRY POINT) -->
   <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
       <div>
@@ -82,7 +82,7 @@
     </div>
   </header>
 
-  <!-- Sidebar -->
+  <!-- Sidebar (Role-Locked Navigation) -->
   <aside id="sidebar" class="hidden lg:flex lg:flex-col w-72 shrink-0 bg-slate-900 border-r border-slate-800 p-5 gap-4 fixed lg:sticky top-0 h-screen z-20 overflow-y-auto scroll-thin">
     <div>
       <div class="flex items-center justify-between">
@@ -96,6 +96,7 @@
       <p id="sessionRefBadge" class="text-[11px] text-slate-400"></p>
     </div>
 
+    <!-- USER NAV -->
     <nav id="userNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="u-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Dashboard</button>
       <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Investment Packages</button>
@@ -106,6 +107,7 @@
       <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. My Profile</button>
     </nav>
 
+    <!-- ADMIN NAV -->
     <nav id="adminNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="a-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Admin Dashboard</button>
       <button type="button" data-tab="a-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Deposit Approvals</button>
@@ -131,7 +133,7 @@
       <span id="portalBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 w-fit shrink-0">Binance USDT (TRC20)</span>
     </div>
 
-    <!-- USER PANELS -->
+    <!-- ================= USER PANELS ================= -->
     <section id="u-dash" class="tab-panel hidden space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-white">User Dashboard</h2>
@@ -280,7 +282,7 @@
       </div>
     </section>
 
-    <!-- ADMIN PANELS -->
+    <!-- ================= ADMIN PANELS ================= -->
     <section id="a-dash" class="tab-panel hidden space-y-6">
       <h2 class="text-2xl font-bold text-white">Admin Dashboard</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -387,6 +389,22 @@
     </section>
   </main>
 
+  <!-- Receipt Lightbox Modal -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="receiptModalTitle" class="text-sm font-bold text-white">Deposit Receipt</h3>
+        <div class="flex items-center gap-2">
+          <a id="receiptModalDownload" href="" download="receipt.png" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300">Download</a>
+          <button id="receiptModalClose" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Close</button>
+        </div>
+      </div>
+      <div class="bg-slate-950 rounded-xl p-2 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="receiptModalImg" src="" alt="Receipt Preview" class="max-w-full max-h-[70vh] object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
@@ -414,6 +432,28 @@
       if(Number.isNaN(d.getTime())) return s;
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function openReceiptModal(srcUrl, title='Deposit Receipt'){
+      if(!srcUrl) return;
+      const modal = document.getElementById('receiptModal');
+      const img = document.getElementById('receiptModalImg');
+      const dl = document.getElementById('receiptModalDownload');
+      const t = document.getElementById('receiptModalTitle');
+      if(t) t.textContent = title;
+      if(img) img.src = srcUrl;
+      if(dl) dl.href = srcUrl;
+      if(modal) modal.classList.remove('hidden');
+    }
+    function closeReceiptModal(){
+      const modal = document.getElementById('receiptModal');
+      const img = document.getElementById('receiptModalImg');
+      if(modal) modal.classList.add('hidden');
+      if(img) img.removeAttribute('src');
+    }
+    function receiptCell(url, label='Receipt'){
+      if(!url) return '<span class="text-slate-500">-</span>';
+      return `<button type="button" data-view-receipt="1" class="group inline-flex items-center gap-1.5 text-left" title="Tap to view receipt"><img src="${url}" class="receipt-thumb group-hover:ring-2 group-hover:ring-sky-400 transition" alt="${label}" /></button>`;
     }
 
     function setStatus(m, t='ok'){
@@ -834,11 +874,11 @@
         return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
       }).join('');
 
-      const thumb = s => s ? `<img src="${s}" class="receipt-thumb" alt="receipt" />` : '<span class="text-slate-500">-</span>';
+      const thumb = (s, label='Receipt') => receiptCell(s, label);
       document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map((d,i) => {
         const pkg = state.packages.find(p => String(p.id) === String(d.package_id));
         const dt = fmtDateTime(d.reviewed_at || d.created_at);
-        return `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;
+        return `<tr data-dep-id="${d.id}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url, pkg?.name||'Receipt')}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">No deposits yet.</td></tr>';
 
       document.getElementById('uWdBody').innerHTML = state.withdrawals.filter(w => w.user_id === uid).map((w,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
@@ -874,15 +914,17 @@
       document.getElementById('aPProf').textContent = pendProf;
       document.getElementById('aWork').textContent = state.settings.is_working_day ? 'YES' : 'NO';
 
-      const thumb = s => s ? `<img src="${s}" class="receipt-thumb" alt="receipt" />` : '-';
-      document.getElementById('aDepBody').innerHTML = state.deposits.map((d,i) => {
+      const thumb = (s, label='Receipt') => receiptCell(s, label);
+      const orderedDeps = [...state.deposits].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
+      document.getElementById('aDepBody').innerHTML = orderedDeps.map((d,i) => {
         const u = state.allUsers.find(x => x.id === d.user_id);
         const p = state.packages.find(x => String(x.id) === String(d.package_id));
         const dt = fmtDateTime(d.reviewed_at || d.created_at);
-        return `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 space-x-2">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;
+        return `<tr data-dep-id="${d.id}" class="${d.status==='PENDING'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url, (u?.email||'') + ' - ' + (p?.name||'Receipt'))}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      document.getElementById('aWdBody').innerHTML = state.withdrawals.map((w,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      const orderedWds = [...state.withdrawals].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
+      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
@@ -931,7 +973,27 @@
     document.getElementById('earnFilter').addEventListener('change',()=>{if(!state.isAdmin)renderUser();});
 
     document.getElementById('btnRunPayout').addEventListener('click',runPayout);
-    document.getElementById('aDepBody').addEventListener('click',e=>{if(e.target.dataset.apDep)approveDeposit(e.target.dataset.apDep);if(e.target.dataset.rjDep)rejectDeposit(e.target.dataset.rjDep);});
+    document.getElementById('receiptModalClose').addEventListener('click', closeReceiptModal);
+    document.getElementById('receiptModal').addEventListener('click', e => { if(e.target.id === 'receiptModal') closeReceiptModal(); });
+    document.getElementById('uDepBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-view-receipt]');
+      if(!btn) return;
+      const tr = btn.closest('[data-dep-id]');
+      const d = state.deposits.find(x => String(x.id) === String(tr?.dataset?.depId));
+      if(d?.receipt_url) openReceiptModal(d.receipt_url, `Receipt - ${d.tx_hash || 'Deposit'}`);
+    });
+    document.getElementById('aDepBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-view-receipt]');
+      if(btn){
+        const tr = btn.closest('[data-dep-id]');
+        const d = state.deposits.find(x => String(x.id) === String(tr?.dataset?.depId));
+        const u = state.allUsers.find(x => x.id === d?.user_id);
+        if(d?.receipt_url) openReceiptModal(d.receipt_url, `Receipt - ${u?.email || d.tx_hash || 'Deposit'}`);
+        return;
+      }
+      if(e.target.dataset.apDep)approveDeposit(e.target.dataset.apDep);
+      if(e.target.dataset.rjDep)rejectDeposit(e.target.dataset.rjDep);
+    });
     document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);});
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
