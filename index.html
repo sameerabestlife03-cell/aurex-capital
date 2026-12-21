@@ -96,7 +96,7 @@
       <p id="sessionRefBadge" class="text-[11px] text-slate-400"></p>
     </div>
 
-    <!-- USER NAV (Shown ONLY for USER role) -->
+    <!-- USER NAV -->
     <nav id="userNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="u-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Dashboard</button>
       <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Investment Packages</button>
@@ -107,7 +107,7 @@
       <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. My Profile</button>
     </nav>
 
-    <!-- ADMIN NAV (Shown ONLY for ADMIN role) -->
+    <!-- ADMIN NAV -->
     <nav id="adminNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="a-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Admin Dashboard</button>
       <button type="button" data-tab="a-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Deposit Approvals</button>
@@ -393,14 +393,33 @@
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const state = { profile: null, isAdmin: false, allUsers: [], settings: { roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)', deposit_qr_url: '', banner_title: 'Milestone Motivation', banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000 }, packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [], profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '' };
+    const state = {
+      profile: null, isAdmin: false, allUsers: [],
+      settings: {
+        roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0,
+        is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)',
+        deposit_qr_url: '', banner_title: 'Milestone Motivation',
+        banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
+      },
+      packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [],
+      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: ''
+    };
 
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
-    function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? 0); }
-    function getEarned(p){ return Number(p?.earned_amount ?? 0); }
+    function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? getPrincipal(p) * 2); }
+    function getEarned(p){ return Number(p?.earned_amount ?? p?.earned_usd ?? 0); }
 
-    function setStatus(m, t='ok'){ document.getElementById('statusText').textContent=m; document.getElementById('statusDot').className='w-2.5 h-2.5 rounded-full shrink-0 '+(t==='err'?'bg-rose-400':t==='warn'?'bg-amber-400':'bg-emerald-400'); }
-    function badge(s){ return s==='APPROVED'||s==='PAID'||s==='Active'||s==='ACTIVE'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${s}</span>`:s==='PENDING'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${s}</span>`:`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${s}</span>`; }
+    function setStatus(m, t='ok'){
+      document.getElementById('statusText').textContent = m;
+      document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (t==='err'?'bg-rose-400':t==='warn'?'bg-amber-400':'bg-emerald-400');
+    }
+    function badge(s){
+      return s==='APPROVED'||s==='PAID'||s==='Active'||s==='ACTIVE'
+        ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${s}</span>`
+        : s==='PENDING'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${s}</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${s}</span>`;
+    }
     function showTab(id){
       if(state.isAdmin && !id.startsWith('a-')) return;
       if(!state.isAdmin && !id.startsWith('u-')) return;
@@ -444,8 +463,16 @@
         showTab('u-dash');
       }
     }
-    async function sha256(txt){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
-    function genRef(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o='AX'; for(let i=0;i<6;i++)o+=c[Math.floor(Math.random()*c.length)]; return o; }
+    async function sha256(txt){
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+      return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join('');
+    }
+    function genRef(){
+      const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let o = 'AX';
+      for(let i=0;i<6;i++) o += c[Math.floor(Math.random()*c.length)];
+      return o;
+    }
     function drawQr(){
       const a = state.settings.deposit_address || 'AUREX';
       const net = state.settings.deposit_network || 'USDT (TRC20)';
@@ -471,11 +498,14 @@
 
     async function handleLogin(e){
       e.preventDefault();
-      const email=document.getElementById('loginEmail').value.trim().toLowerCase();
-      const pass=document.getElementById('loginPassword').value;
-      const h=await sha256(pass);
-      const {data}=await sb.from('users').select('*').eq('email',email).maybeSingle();
-      if(!data||(data.password_hash&&data.password_hash!==h)){ document.getElementById('authMsg').textContent='Invalid credentials.'; return; }
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value;
+      const h = await sha256(pass);
+      const {data} = await sb.from('users').select('*').eq('email', email).maybeSingle();
+      if(!data || (data.password_hash && data.password_hash !== h)){
+        document.getElementById('authMsg').textContent = 'Invalid credentials.';
+        return;
+      }
       localStorage.setItem('aurex_session_uid', data.id);
       document.getElementById('authMsg').textContent = '';
       document.getElementById('authScreen').classList.add('hidden');
@@ -483,14 +513,21 @@
     }
     async function handleRegister(e){
       e.preventDefault();
-      const full_name=document.getElementById('regName').value.trim();
-      const email=document.getElementById('regEmail').value.trim().toLowerCase();
-      const pass=document.getElementById('regPassword').value;
-      const spCode=document.getElementById('regSponsor').value.trim().toUpperCase();
-      let sponsor_id=null;
-      if(spCode){ const {data:sp}=await sb.from('users').select('id').eq('referral_code',spCode).maybeSingle(); if(sp)sponsor_id=sp.id; }
-      const {data,error}=await sb.from('users').insert({email,full_name,password_hash:await sha256(pass),withdrawal_password_hash:await sha256('1234'),role:'USER',referral_code:genRef(),sponsor_id,wallet_network:'USDT (TRC20)'}).select().single();
-      if(error){ document.getElementById('authMsg').textContent=error.message; return; }
+      const full_name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('regPassword').value;
+      const spCode = document.getElementById('regSponsor').value.trim().toUpperCase();
+      let sponsor_id = null;
+      if(spCode){
+        const {data:sp} = await sb.from('users').select('id').eq('referral_code', spCode).maybeSingle();
+        if(sp) sponsor_id = sp.id;
+      }
+      const {data,error} = await sb.from('users').insert({
+        email, full_name, password_hash: await sha256(pass),
+        withdrawal_password_hash: await sha256('1234'), role: 'USER',
+        referral_code: genRef(), sponsor_id, wallet_network: 'USDT (TRC20)'
+      }).select().single();
+      if(error){ document.getElementById('authMsg').textContent = error.message; return; }
       localStorage.setItem('aurex_session_uid', data.id);
       document.getElementById('authMsg').textContent = '';
       document.getElementById('authScreen').classList.add('hidden');
@@ -509,15 +546,28 @@
       const uid = localStorage.getItem('aurex_session_uid');
       if(!uid){ document.getElementById('authScreen').classList.remove('hidden'); return; }
       const [{data:users},{data:sRows},{data:pkgs},{data:upkgs},{data:deps},{data:wds},{data:earns},{data:pReqs},{data:pRuns}] = await Promise.all([
-        sb.from('users').select('*'), sb.from('system_settings').select('*').limit(1), sb.from('packages').select('*').order('id'), sb.from('user_packages').select('*').order('id'),
-        sb.from('deposits').select('*').order('id',{ascending:false}), sb.from('withdrawals').select('*').order('id',{ascending:false}), sb.from('earnings_ledger').select('*').order('id',{ascending:false}),
-        sb.from('profile_edit_requests').select('*').order('id',{ascending:false}), sb.from('payout_runs').select('*').order('id',{ascending:false})
+        sb.from('users').select('*'),
+        sb.from('system_settings').select('*').limit(1),
+        sb.from('packages').select('*').order('id'),
+        sb.from('user_packages').select('*').order('id'),
+        sb.from('deposits').select('*').order('id',{ascending:false}),
+        sb.from('withdrawals').select('*').order('id',{ascending:false}),
+        sb.from('earnings_ledger').select('*').order('id',{ascending:false}),
+        sb.from('profile_edit_requests').select('*').order('id',{ascending:false}),
+        sb.from('payout_runs').select('*').order('id',{ascending:false})
       ]);
-      state.allUsers=users||[]; state.profile=state.allUsers.find(u=>u.id===uid)||null;
+      state.allUsers = users || [];
+      state.profile = state.allUsers.find(u => u.id === uid) || null;
       if(!state.profile) return logout();
-      state.isAdmin = (state.profile.role||'').toUpperCase() === 'ADMIN';
-      if(sRows&&sRows[0]) state.settings={...state.settings,...sRows[0]};
-      state.packages=pkgs||[]; state.userPackages=upkgs||[]; state.deposits=deps||[]; state.withdrawals=wds||[]; state.earnings=earns||[]; state.profileRequests=pReqs||[]; state.payoutRuns=pRuns||[];
+      state.isAdmin = (state.profile.role || '').toUpperCase() === 'ADMIN';
+      if(sRows && sRows[0]) state.settings = {...state.settings, ...sRows[0]};
+      state.packages = pkgs || [];
+      state.userPackages = upkgs || [];
+      state.deposits = deps || [];
+      state.withdrawals = wds || [];
+      state.earnings = earns || [];
+      state.profileRequests = pReqs || [];
+      state.payoutRuns = pRuns || [];
       document.getElementById('authScreen').classList.add('hidden');
       if(switchTab) applyRoleShell();
       else {
@@ -533,163 +583,339 @@
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
       if(!pkg) return;
       const amt = Number(pkg.min_usd ?? pkg.min_amount ?? 50);
-      const tx=(document.getElementById('depTxId').value||'').trim()||('TX-'+Math.floor(100000+Math.random()*900000));
-      const hasPkg=state.userPackages.some(p=>p.user_id===state.profile.id&&p.status==='ACTIVE');
-      const regFee=hasPkg?0:Number(state.settings.registration_fee||0);
-      const {error}=await sb.from('deposits').insert({user_id:state.profile.id,package_id:pkg.id,amount:amt,registration_fee:regFee,tx_hash:tx,receipt_url:state.receiptDraft||null,status:'PENDING'});
-      if(error)return setStatus(error.message,'err');
-      state.receiptDraft=''; document.getElementById('depTxId').value=''; document.getElementById('depReceipt').value='';
-      setStatus(`Deposit submitted for ${pkg.name}.`); await loadAllData();
+      const tx = (document.getElementById('depTxId').value || '').trim() || ('TX-' + Math.floor(100000 + Math.random()*900000));
+      const hasPkg = state.userPackages.some(p => p.user_id === state.profile.id && p.status === 'ACTIVE');
+      const regFee = hasPkg ? 0 : Number(state.settings.registration_fee || 0);
+      const {error} = await sb.from('deposits').insert({
+        user_id: state.profile.id, package_id: pkg.id, amount: amt,
+        registration_fee: regFee, tx_hash: tx, receipt_url: state.receiptDraft || null, status: 'PENDING'
+      });
+      if(error) return setStatus(error.message, 'err');
+      state.receiptDraft = '';
+      document.getElementById('depTxId').value = '';
+      document.getElementById('depReceipt').value = '';
+      setStatus(`Deposit submitted for ${pkg.name}.`);
+      await loadAllData();
     }
     async function requestWithdrawal(){
-      const amt=parseFloat(document.getElementById('wdAmount').value); const pass=document.getElementById('wdPass').value;
-      if(state.profile.withdrawal_password_hash&&state.profile.withdrawal_password_hash!==await sha256(pass))return setStatus('Wrong withdrawal password.','err');
-      const earns=state.earnings.filter(e=>e.user_id===state.profile.id).reduce((s,e)=>s+Number(e.amount||0),0);
-      const wds=state.withdrawals.filter(w=>w.user_id===state.profile.id&&w.status!=='REJECTED').reduce((s,w)=>s+Number(w.amount||0),0);
-      const main=Math.max(0,earns-wds);
-      if(!amt||amt<=0||amt>main)return setStatus('Insufficient Main Wallet balance.','warn');
-      const fee=amt*(Number(state.settings.withdrawal_fee_pct||2)/100);
-      const {error}=await sb.from('withdrawals').insert({user_id:state.profile.id,amount:amt,fee,net_amount:amt-fee,wallet_address:state.profile.wallet_address||'Not Set',status:'PENDING'});
-      if(error)return setStatus(error.message,'err');
-      document.getElementById('wdAmount').value=''; document.getElementById('wdPass').value='';
-      setStatus('Withdrawal request submitted.'); await loadAllData();
+      const amt = parseFloat(document.getElementById('wdAmount').value);
+      const pass = document.getElementById('wdPass').value;
+      if(state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== await sha256(pass)) return setStatus('Wrong withdrawal password.', 'err');
+      const earns = state.earnings.filter(e => e.user_id === state.profile.id).reduce((s,e) => s + Number(e.amount||0), 0);
+      const wds = state.withdrawals.filter(w => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
+      const main = Math.max(0, earns - wds);
+      if(!amt || amt <= 0 || amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
+      const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
+      const {error} = await sb.from('withdrawals').insert({
+        user_id: state.profile.id, amount: amt, fee, net_amount: amt - fee,
+        wallet_address: state.profile.wallet_address || 'Not Set', status: 'PENDING'
+      });
+      if(error) return setStatus(error.message, 'err');
+      document.getElementById('wdAmount').value = '';
+      document.getElementById('wdPass').value = '';
+      setStatus('Withdrawal request submitted.');
+      await loadAllData();
     }
     async function submitProfileEdit(){
-      const name=document.getElementById('pName').value.trim()||state.profile.full_name;
-      const addr=document.getElementById('pAddr').value.trim()||state.profile.wallet_address;
-      const newPass=document.getElementById('pWd').value.trim();
-      const {error}=await sb.from('profile_edit_requests').insert({user_id:state.profile.id,new_full_name:name,new_wallet_address:addr,new_wallet_network:state.settings.deposit_network||'USDT (TRC20)',new_password_hash:newPass?await sha256(newPass):null,status:'PENDING'});
-      if(error)return setStatus(error.message,'err');
-      document.getElementById('pWd').value=''; setStatus('Profile edit request sent for approval.'); await loadAllData();
+      const name = document.getElementById('pName').value.trim() || state.profile.full_name;
+      const addr = document.getElementById('pAddr').value.trim() || state.profile.wallet_address;
+      const newPass = document.getElementById('pWd').value.trim();
+      const {error} = await sb.from('profile_edit_requests').insert({
+        user_id: state.profile.id, new_full_name: name, new_wallet_address: addr,
+        new_wallet_network: state.settings.deposit_network || 'USDT (TRC20)',
+        new_password_hash: newPass ? await sha256(newPass) : null, status: 'PENDING'
+      });
+      if(error) return setStatus(error.message, 'err');
+      document.getElementById('pWd').value = '';
+      setStatus('Profile edit request sent for approval.');
+      await loadAllData();
     }
 
     // ---- ADMIN ACTIONS ----
     async function approveDeposit(id){
-      const d=state.deposits.find(x=>String(x.id)===String(id));
-      if(!d||d.status!=='PENDING')return;
+      const d = state.deposits.find(x => String(x.id) === String(id));
+      if(!d || d.status !== 'PENDING') return;
       const amt = Number(d.amount || 0);
-      await sb.from('deposits').update({status:'APPROVED',reviewed_at:new Date().toISOString()}).eq('id',id);
-      await sb.from('user_packages').insert({user_id:d.user_id,package_id:d.package_id,principal_usd:amt,cap_2x_usd:amt*2,earned_amount:0,status:'ACTIVE'});
-      setStatus(`Approved Deposit #${id}`); await loadAllData();
+      const roiPct = Number(state.settings.roi_pct || 0.5);
+
+      const {error: depErr} = await sb.from('deposits')
+        .update({status: 'APPROVED', reviewed_at: new Date().toISOString()})
+        .eq('id', id);
+      if(depErr) return setStatus('Deposit update failed: ' + depErr.message, 'err');
+
+      const {error: pkgErr} = await sb.from('user_packages').insert({
+        user_id: d.user_id, package_id: d.package_id, deposit_id: d.id,
+        principal_usd: amt, daily_roi_pct: roiPct, cap_2x_usd: amt * 2, status: 'ACTIVE'
+      });
+      if(pkgErr) return setStatus('Package insert failed: ' + pkgErr.message, 'err');
+
+      setStatus(`Approved Deposit #${id}`);
+      await loadAllData();
     }
-    async function rejectDeposit(id){ await sb.from('deposits').update({status:'REJECTED',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Rejected Deposit #${id}`,'warn'); await loadAllData(); }
-    async function markPaid(id){ await sb.from('withdrawals').update({status:'PAID',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Withdrawal #${id} PAID`); await loadAllData(); }
-    async function approveProf(id){ const r=state.profileRequests.find(x=>String(x.id)===String(id)); if(!r)return; const patch={full_name:r.new_full_name,wallet_address:r.new_wallet_address}; if(r.new_password_hash)patch.withdrawal_password_hash=r.new_password_hash; await sb.from('users').update(patch).eq('id',r.user_id); await sb.from('profile_edit_requests').update({status:'APPROVED',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Profile #${id} approved`); await loadAllData(); }
-    async function rejectProf(id){ await sb.from('profile_edit_requests').update({status:'REJECTED',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Profile #${id} rejected`,'warn'); await loadAllData(); }
-    async function togglePkg(id){ const p=state.userPackages.find(x=>String(x.id)===String(id)); if(!p||p.status==='EXPIRED')return; const next=p.status==='BLOCKED'?'ACTIVE':'BLOCKED'; await sb.from('user_packages').update({status:next}).eq('id',id); setStatus(`Package #${id} -> ${next}`,'warn'); await loadAllData(); }
+    async function rejectDeposit(id){
+      const {error} = await sb.from('deposits').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
+      if(error) return setStatus(error.message, 'err');
+      setStatus(`Rejected Deposit #${id}`, 'warn');
+      await loadAllData();
+    }
+    async function markPaid(id){
+      const {error} = await sb.from('withdrawals').update({status: 'PAID', reviewed_at: new Date().toISOString()}).eq('id', id);
+      if(error) return setStatus(error.message, 'err');
+      setStatus(`Withdrawal #${id} PAID`);
+      await loadAllData();
+    }
+    async function approveProf(id){
+      const r = state.profileRequests.find(x => String(x.id) === String(id));
+      if(!r) return;
+      const patch = {full_name: r.new_full_name, wallet_address: r.new_wallet_address};
+      if(r.new_password_hash) patch.withdrawal_password_hash = r.new_password_hash;
+      await sb.from('users').update(patch).eq('id', r.user_id);
+      await sb.from('profile_edit_requests').update({status: 'APPROVED', reviewed_at: new Date().toISOString()}).eq('id', id);
+      setStatus(`Profile #${id} approved`);
+      await loadAllData();
+    }
+    async function rejectProf(id){
+      await sb.from('profile_edit_requests').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
+      setStatus(`Profile #${id} rejected`, 'warn');
+      await loadAllData();
+    }
+    async function togglePkg(id){
+      const p = state.userPackages.find(x => String(x.id) === String(id));
+      if(!p || p.status === 'EXPIRED') return;
+      const next = p.status === 'BLOCKED' ? 'ACTIVE' : 'BLOCKED';
+      await sb.from('user_packages').update({status: next}).eq('id', id);
+      setStatus(`Package #${id} -> ${next}`, 'warn');
+      await loadAllData();
+    }
+
     async function runPayout(){
-      if(!state.settings.is_working_day)return setStatus('Working Day is OFF.','warn');
-      const d=document.getElementById('payoutDate').value||new Date().toISOString().slice(0,10);
-      if(state.payoutRuns.some(r=>r.run_date===d))return setStatus(`Same-day lock: ${d} already run.`,'warn');
-      const roi=Number(state.settings.roi_pct||0.5)/100, l1=Number(state.settings.ib_l1_pct||0.2)/100, l2=Number(state.settings.ib_l2_pct||0.1)/100;
-      let total=0;
-      for(const p of state.userPackages.filter(x=>x.status==='ACTIVE')){
-        const principal = getPrincipal(p);
-        const cap2x = getCap2x(p);
-        const earned = getEarned(p);
-        const cred=Math.min(Math.max(0,cap2x-earned),principal*roi);
-        if(cred<=0)continue;
-        const nextE=earned+cred;
-        await sb.from('user_packages').update({earned_amount:nextE,status:nextE>=cap2x?'EXPIRED':'ACTIVE'}).eq('id',p.id);
-        await sb.from('earnings_ledger').insert({user_id:p.user_id,source:'TRADING',rate_label:`${(roi*100).toFixed(1)}%`,amount:cred,note:`Daily ROI (${d})`,payout_date:d});
-        total+=cred;
-        const owner=state.allUsers.find(u=>u.id===p.user_id);
-        if(owner?.sponsor_id&&l1>0){ await sb.from('earnings_ledger').insert({user_id:owner.sponsor_id,source:'IB_L1',rate_label:`${(l1*100).toFixed(1)}%`,amount:principal*l1,note:`L1 IB from ${owner.email}`,payout_date:d}); const sp=state.allUsers.find(u=>u.id===owner.sponsor_id); if(sp?.sponsor_id&&l2>0)await sb.from('earnings_ledger').insert({user_id:sp.sponsor_id,source:'IB_L2',rate_label:`${(l2*100).toFixed(1)}%`,amount:principal*l2,note:`L2 IB from ${owner.email}`,payout_date:d}); }
+      if(!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
+      const d = document.getElementById('payoutDate').value || new Date().toISOString().slice(0,10);
+      if(state.payoutRuns.some(r => r.run_date === d)) return setStatus(`Same-day lock: ${d} already run.`, 'warn');
+
+      const defaultRoi = Number(state.settings.roi_pct || 0.5) / 100;
+      const l1Rate = Number(state.settings.ib_l1_pct || 0.2) / 100;
+      const l2Rate = Number(state.settings.ib_l2_pct || 0.1) / 100;
+
+      const userCapMap = {};
+      const userEarnedMap = {};
+      for(const p of state.userPackages){
+        userCapMap[p.user_id] = (userCapMap[p.user_id] || 0) + getCap2x(p);
       }
-      await sb.from('payout_runs').insert({run_date:d,total_paid:total});
-      setStatus(`Payout ${d} complete ($${total.toFixed(2)}).`); await loadAllData();
+      for(const e of state.earnings){
+        userEarnedMap[e.user_id] = (userEarnedMap[e.user_id] || 0) + Number(e.amount || 0);
+      }
+
+      const ledgerRows = [];
+      let totalPaid = 0;
+
+      for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
+        const principal = getPrincipal(p);
+        const pkgRate = Number(p.daily_roi_pct ?? state.settings.roi_pct ?? 0.5) / 100;
+        const rate = pkgRate > 0 ? pkgRate : defaultRoi;
+        const rawRoi = principal * rate;
+        if(rawRoi <= 0) continue;
+
+        const uid = p.user_id;
+        const capLeft = Math.max(0, (userCapMap[uid] || 0) - (userEarnedMap[uid] || 0));
+        const cred = Math.min(rawRoi, capLeft);
+        if(cred <= 0) continue;
+
+        userEarnedMap[uid] = (userEarnedMap[uid] || 0) + cred;
+        totalPaid += cred;
+        ledgerRows.push({
+          user_id: uid, source: 'TRADING', rate_label: `${(rate*100).toFixed(2)}%`,
+          amount: cred, note: `Daily ROI (${d})`, payout_date: d
+        });
+      }
+
+      const activeByUser = {};
+      for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
+        activeByUser[p.user_id] = (activeByUser[p.user_id] || 0) + getPrincipal(p);
+      }
+      for(const [downUserId, downPrincipal] of Object.entries(activeByUser)){
+        const owner = state.allUsers.find(u => u.id === downUserId);
+        if(!owner?.sponsor_id) continue;
+
+        const l1Id = owner.sponsor_id;
+        if(l1Rate > 0){
+          const rawL1 = downPrincipal * l1Rate;
+          const capLeft1 = Math.max(0, (userCapMap[l1Id] || 0) - (userEarnedMap[l1Id] || 0));
+          const cred1 = Math.min(rawL1, capLeft1);
+          if(cred1 > 0){
+            userEarnedMap[l1Id] = (userEarnedMap[l1Id] || 0) + cred1;
+            totalPaid += cred1;
+            ledgerRows.push({
+              user_id: l1Id, source: 'IB_L1', rate_label: `${(l1Rate*100).toFixed(2)}%`,
+              amount: cred1, note: `L1 IB from ${owner.email} (${d})`, payout_date: d
+            });
+          }
+        }
+
+        const l1User = state.allUsers.find(u => u.id === l1Id);
+        if(l1User?.sponsor_id && l2Rate > 0){
+          const l2Id = l1User.sponsor_id;
+          const rawL2 = downPrincipal * l2Rate;
+          const capLeft2 = Math.max(0, (userCapMap[l2Id] || 0) - (userEarnedMap[l2Id] || 0));
+          const cred2 = Math.min(rawL2, capLeft2);
+          if(cred2 > 0){
+            userEarnedMap[l2Id] = (userEarnedMap[l2Id] || 0) + cred2;
+            totalPaid += cred2;
+            ledgerRows.push({
+              user_id: l2Id, source: 'IB_L2', rate_label: `${(l2Rate*100).toFixed(2)}%`,
+              amount: cred2, note: `L2 IB from ${owner.email} (${d})`, payout_date: d
+            });
+          }
+        }
+      }
+
+      if(ledgerRows.length){
+        const {error: lErr} = await sb.from('earnings_ledger').insert(ledgerRows);
+        if(lErr) return setStatus('Payout ledger failed: ' + lErr.message, 'err');
+      }
+
+      const {error: rErr} = await sb.from('payout_runs').insert({run_date: d, total_paid: totalPaid});
+      if(rErr) return setStatus('Payout run log failed: ' + rErr.message, 'err');
+
+      setStatus(`Payout ${d} complete ($${totalPaid.toFixed(2)} across ${ledgerRows.length} entries).`);
+      await loadAllData();
     }
 
     function renderUser(){
-      const uid=state.profile.id;
-      document.getElementById('sessionUser').textContent=`Investor: ${state.profile.full_name||state.profile.email}`;
-      document.getElementById('wdAddrLabel').textContent=state.profile.wallet_address||'Not Set';
-      const myE=state.earnings.filter(e=>e.user_id===uid);
-      const trading=myE.filter(e=>e.source==='TRADING').reduce((s,e)=>s+Number(e.amount||0),0);
-      const ib=myE.filter(e=>e.source==='IB_L1'||e.source==='IB_L2').reduce((s,e)=>s+Number(e.amount||0),0);
-      const bonus=myE.filter(e=>e.source==='BONUS').reduce((s,e)=>s+Number(e.amount||0),0);
-      const wd=state.withdrawals.filter(w=>w.user_id===uid&&w.status!=='REJECTED').reduce((s,w)=>s+Number(w.amount||0),0);
-      document.getElementById('cTrading').textContent='$'+trading.toFixed(2);
-      document.getElementById('cIB').textContent='$'+ib.toFixed(2);
-      document.getElementById('cBonus').textContent='$'+bonus.toFixed(2);
-      document.getElementById('cMain').textContent='$'+Math.max(0,(trading+ib+bonus)-wd).toFixed(2);
-      document.getElementById('cRoi').textContent=Number(state.settings.roi_pct||0.5).toFixed(1)+'%';
-      document.getElementById('cIbRate').textContent=Number(state.settings.ib_l1_pct||0.2).toFixed(1)+'%';
-      document.getElementById('cIb2Rate').textContent=Number(state.settings.ib_l2_pct||0.1).toFixed(1)+'%';
-      document.getElementById('cWorkBadge').textContent=state.settings.is_working_day?'Working Day: ACTIVE':'Working Day: OFF';
+      const uid = state.profile.id;
+      document.getElementById('sessionUser').textContent = `Investor: ${state.profile.full_name||state.profile.email}`;
+      document.getElementById('wdAddrLabel').textContent = state.profile.wallet_address || 'Not Set';
 
-      const myP=state.userPackages.filter(p=>p.user_id===uid);
-      const actDep=myP.filter(p=>p.status==='ACTIVE').reduce((s,p)=>s+getPrincipal(p),0);
-      const cap=myP.reduce((s,p)=>s+getCap2x(p),0);
-      const earned=myP.reduce((s,p)=>s+getEarned(p),0);
-      const rem=Math.max(0,cap-earned);
-      const remPct=cap>0?(rem/cap)*100:0;
-      const usedPct=cap>0?Math.min(100,(earned/cap)*100):0;
-      document.getElementById('bannerTitle').textContent=state.settings.banner_title||'Milestone Motivation';
-      document.getElementById('bannerText').textContent=state.settings.banner_text||'';
-      document.getElementById('bannerProgress').textContent=`Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
-      document.getElementById('bannerStatusTag').textContent=actDep>=Number(state.settings.banner_target||1000)?'Target Reached':'In Progress';
-      document.getElementById('activeDepText').textContent=`Active Deposit: $${actDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent=`Remaining: ${remPct.toFixed(1)}% ($${earned.toFixed(2)} / $${cap.toFixed(2)})`;
-      document.getElementById('capBar').style.width=usedPct.toFixed(1)+'%';
+      const myE = state.earnings.filter(e => e.user_id === uid);
+      const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
+      const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
+      const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
+      const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
+      const totalEarned = trading + ib + bonus;
+
+      document.getElementById('cTrading').textContent = '$' + trading.toFixed(2);
+      document.getElementById('cIB').textContent = '$' + ib.toFixed(2);
+      document.getElementById('cBonus').textContent = '$' + bonus.toFixed(2);
+      document.getElementById('cMain').textContent = '$' + Math.max(0, totalEarned - wd).toFixed(2);
+      document.getElementById('cRoi').textContent = Number(state.settings.roi_pct||0.5).toFixed(1) + '%';
+      document.getElementById('cIbRate').textContent = Number(state.settings.ib_l1_pct||0.2).toFixed(1) + '%';
+      document.getElementById('cIb2Rate').textContent = Number(state.settings.ib_l2_pct||0.1).toFixed(1) + '%';
+      document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
+
+      const myP = state.userPackages.filter(p => p.user_id === uid);
+      const actDep = myP.filter(p => p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
+      const cap = myP.reduce((s,p) => s + getCap2x(p), 0);
+      const rem = Math.max(0, cap - totalEarned);
+      const remPct = cap > 0 ? (rem / cap) * 100 : 0;
+      const usedPct = cap > 0 ? Math.min(100, (totalEarned / cap) * 100) : 0;
+
+      document.getElementById('bannerTitle').textContent = state.settings.banner_title || 'Milestone Motivation';
+      document.getElementById('bannerText').textContent = state.settings.banner_text || '';
+      document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
+      document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
+      document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
+      document.getElementById('capSummaryText').textContent = `Remaining: ${remPct.toFixed(1)}% ($${totalEarned.toFixed(2)} / $${cap.toFixed(2)})`;
+      document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
       const net = state.settings.deposit_network || 'USDT (TRC20)';
-      document.getElementById('uDepositAddr').textContent=state.settings.deposit_address;
-      document.getElementById('uDepositNet').textContent=net;
-      document.getElementById('portalBadge').textContent=`Binance ${net}`;
-      document.getElementById('regFeeNotice').textContent=myP.some(p=>p.status==='ACTIVE')?'1st Package Approved: Reg Fee $0.00':`1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
-      const sortedPkgs=[...state.packages].sort((a,b)=>Number(a.min_usd??a.min_amount??50)-Number(b.min_usd??b.min_amount??50));
-      document.getElementById('pkgGrid').innerHTML=sortedPkgs.map(p=>{const pr=Number(p.min_usd??p.min_amount??50);return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;}).join('');
+      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address;
+      document.getElementById('uDepositNet').textContent = net;
+      document.getElementById('portalBadge').textContent = `Binance ${net}`;
+      document.getElementById('regFeeNotice').textContent = myP.some(p => p.status === 'ACTIVE') ? '1st Package Approved: Reg Fee $0.00' : `1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
 
-      const thumb=s=>s?`<img src="${s}" class="receipt-thumb" alt="receipt" />`:'<span class="text-slate-500">-</span>';
-      document.getElementById('uDepBody').innerHTML=state.deposits.filter(d=>d.user_id===uid).map(d=>{const pkg=state.packages.find(p=>String(p.id)===String(d.package_id));return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;}).join('')||'<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No deposits yet.</td></tr>';
-      document.getElementById('uWdBody').innerHTML=state.withdrawals.filter(w=>w.user_id===uid).map(w=>`<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
-      const f=document.getElementById('earnFilter').value;
-      document.getElementById('uEarnBody').innerHTML=myE.filter(e=>f==='ALL'||e.source===f).map((e,i)=>`<tr><td class="px-4 py-3">${i+1}</td><td class="px-4 py-3">${e.payout_date||'-'}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
-      const l1=state.allUsers.filter(u=>u.sponsor_id===uid); const l1Ids=new Set(l1.map(u=>u.id)); const l2=state.allUsers.filter(u=>l1Ids.has(u.sponsor_id));
-      const refs=[...l1.map(u=>({level:'L1',u})),...l2.map(u=>({level:'L2',u}))];
-      document.getElementById('uIbBody').innerHTML=refs.map(({level,u})=>{const inv=state.userPackages.filter(p=>p.user_id===u.id&&p.status==='ACTIVE').reduce((s,p)=>s+getPrincipal(p),0);return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$0.00</td><td class="px-4 py-3">${badge(actDep>0?'Active':'Locked')}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
-      const pend=state.profileRequests.filter(r=>r.user_id===uid&&r.status==='PENDING').length;
-      document.getElementById('uProfPendingNote').textContent=pend?`${pend} pending edit request(s).`:'';
-      document.getElementById('pName').value=state.profile.full_name||''; document.getElementById('pEmail').value=state.profile.email||''; document.getElementById('pAddr').value=state.profile.wallet_address||'';
+      const sortedPkgs = [...state.packages].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
+      document.getElementById('pkgGrid').innerHTML = sortedPkgs.map(p => {
+        const pr = Number(p.min_usd ?? p.min_amount ?? 50);
+        return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
+      }).join('');
+
+      const thumb = s => s ? `<img src="${s}" class="receipt-thumb" alt="receipt" />` : '<span class="text-slate-500">-</span>';
+      document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map(d => {
+        const pkg = state.packages.find(p => String(p.id) === String(d.package_id));
+        return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No deposits yet.</td></tr>';
+
+      document.getElementById('uWdBody').innerHTML = state.withdrawals.filter(w => w.user_id === uid).map(w => `<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
+
+      const f = document.getElementById('earnFilter').value;
+      document.getElementById('uEarnBody').innerHTML = myE.filter(e => f==='ALL' || e.source===f).map((e,i) => `<tr><td class="px-4 py-3">${i+1}</td><td class="px-4 py-3">${e.payout_date||'-'}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
+
+      const l1 = state.allUsers.filter(u => u.sponsor_id === uid);
+      const l1Ids = new Set(l1.map(u => u.id));
+      const l2 = state.allUsers.filter(u => l1Ids.has(u.sponsor_id));
+      const refs = [...l1.map(u => ({level:'L1', src:'IB_L1', u})), ...l2.map(u => ({level:'L2', src:'IB_L2', u}))];
+      document.getElementById('uIbBody').innerHTML = refs.map(({level, src, u}) => {
+        const inv = state.userPackages.filter(p => p.user_id === u.id && p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
+        const comm = myE.filter(e => e.source === src && String(e.note || '').includes(u.email)).reduce((s,e) => s + Number(e.amount||0), 0);
+        return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${comm.toFixed(2)}</td><td class="px-4 py-3">${badge(inv>0?'Active':'Inactive')}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
+
+      const pend = state.profileRequests.filter(r => r.user_id === uid && r.status === 'PENDING').length;
+      document.getElementById('uProfPendingNote').textContent = pend ? `${pend} pending edit request(s).` : '';
+      document.getElementById('pName').value = state.profile.full_name || '';
+      document.getElementById('pEmail').value = state.profile.email || '';
+      document.getElementById('pAddr').value = state.profile.wallet_address || '';
       drawQr();
     }
 
     function renderAdmin(){
-      document.getElementById('sessionUser').textContent=`Admin: ${state.profile.full_name||state.profile.email}`;
-      const pendProf=state.profileRequests.filter(r=>r.status==='PENDING').length;
-      document.getElementById('aAct').textContent=state.userPackages.filter(p=>p.status==='ACTIVE').length;
-      document.getElementById('aBlk').textContent=state.userPackages.filter(p=>p.status==='BLOCKED').length;
-      document.getElementById('aPDep').textContent=state.deposits.filter(d=>d.status==='PENDING').length;
-      document.getElementById('aPWd').textContent=state.withdrawals.filter(w=>w.status==='PENDING').length;
-      document.getElementById('aPProf').textContent=pendProf;
-      document.getElementById('aWork').textContent=state.settings.is_working_day?'YES':'NO';
-      const thumb=s=>s?`<img src="${s}" class="receipt-thumb" alt="receipt" />`:'-';
-      document.getElementById('aDepBody').innerHTML=state.deposits.map(d=>{const u=state.allUsers.find(x=>x.id===d.user_id);const p=state.packages.find(x=>String(x.id)===String(d.package_id));return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 space-x-2">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;}).join('')||'<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
-      document.getElementById('aWdBody').innerHTML=state.withdrawals.map(w=>`<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('')||'<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
-      document.getElementById('aProfBody').innerHTML=state.profileRequests.map(r=>`<tr><td class="px-4 py-3">${r.id}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('')||'<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
-      document.getElementById('aUpkgBody').innerHTML=state.userPackages.map(p=>{const pkg=state.packages.find(x=>String(x.id)===String(p.package_id));return `<tr><td class="px-4 py-3">${p.id}</td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3">$${getEarned(p).toFixed(2)} / $${getCap2x(p).toFixed(2)}</td><td class="px-4 py-3">${badge(p.status)}</td><td class="px-4 py-3">${p.status==='EXPIRED'?'Expired':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
-      document.getElementById('bUserId').innerHTML=state.allUsers.map(u=>`<option value="${u.id}">${u.email}</option>`).join('');
-      document.getElementById('aUsersBody').innerHTML=state.allUsers.map(u=>`<tr><td class="px-4 py-2">${u.full_name||'-'}</td><td class="px-4 py-2">${u.email}</td><td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-sky-300">${u.referral_code||'-'}</td><td class="px-4 py-2 text-xs text-slate-400">${u.sponsor_id||'-'}</td></tr>`).join('');
-      document.getElementById('sRoi').value=state.settings.roi_pct; document.getElementById('sIb').value=state.settings.ib_l1_pct; document.getElementById('sIb2').value=state.settings.ib_l2_pct; document.getElementById('sFee').value=state.settings.withdrawal_fee_pct; document.getElementById('sReg').value=state.settings.registration_fee;
-      document.getElementById('bnTitle').value=state.settings.banner_title||''; document.getElementById('bnText').value=state.settings.banner_text||''; document.getElementById('bnTarget').value=state.settings.banner_target||1000;
-      document.getElementById('sDepAddr').value=state.settings.deposit_address||'';
-      document.getElementById('sDepNet').value=state.settings.deposit_network||'USDT (TRC20)';
-      const qrPrev=document.getElementById('sQrPreview');
-      const qrSrc=state.qrDraft||state.settings.deposit_qr_url||'';
-      if(qrSrc){ qrPrev.src=qrSrc; qrPrev.classList.remove('hidden'); } else { qrPrev.classList.add('hidden'); qrPrev.removeAttribute('src'); }
-      if(!document.getElementById('payoutDate').value) document.getElementById('payoutDate').value=new Date().toISOString().slice(0,10);
+      document.getElementById('sessionUser').textContent = `Admin: ${state.profile.full_name||state.profile.email}`;
+      const pendProf = state.profileRequests.filter(r => r.status === 'PENDING').length;
+      document.getElementById('aAct').textContent = state.userPackages.filter(p => p.status === 'ACTIVE').length;
+      document.getElementById('aBlk').textContent = state.userPackages.filter(p => p.status === 'BLOCKED').length;
+      document.getElementById('aPDep').textContent = state.deposits.filter(d => d.status === 'PENDING').length;
+      document.getElementById('aPWd').textContent = state.withdrawals.filter(w => w.status === 'PENDING').length;
+      document.getElementById('aPProf').textContent = pendProf;
+      document.getElementById('aWork').textContent = state.settings.is_working_day ? 'YES' : 'NO';
+
+      const thumb = s => s ? `<img src="${s}" class="receipt-thumb" alt="receipt" />` : '-';
+      document.getElementById('aDepBody').innerHTML = state.deposits.map(d => {
+        const u = state.allUsers.find(x => x.id === d.user_id);
+        const p = state.packages.find(x => String(x.id) === String(d.package_id));
+        return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 space-x-2">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+
+      document.getElementById('aWdBody').innerHTML = state.withdrawals.map(w => `<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+
+      document.getElementById('aProfBody').innerHTML = state.profileRequests.map(r => `<tr><td class="px-4 py-3">${r.id}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+
+      document.getElementById('aUpkgBody').innerHTML = state.userPackages.map(p => {
+        const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
+        const uEarned = state.earnings.filter(e => e.user_id === p.user_id).reduce((s,e) => s + Number(e.amount||0), 0);
+        return `<tr><td class="px-4 py-3">${p.id}</td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3">$${uEarned.toFixed(2)} / $${getCap2x(p).toFixed(2)}</td><td class="px-4 py-3">${badge(p.status)}</td><td class="px-4 py-3">${p.status==='EXPIRED'?'Expired':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+
+      document.getElementById('bUserId').innerHTML = state.allUsers.map(u => `<option value="${u.id}">${u.email}</option>`).join('');
+      document.getElementById('aUsersBody').innerHTML = state.allUsers.map(u => `<tr><td class="px-4 py-2">${u.full_name||'-'}</td><td class="px-4 py-2">${u.email}</td><td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-sky-300">${u.referral_code||'-'}</td><td class="px-4 py-2 text-xs text-slate-400">${u.sponsor_id||'-'}</td></tr>`).join('');
+
+      document.getElementById('sRoi').value = state.settings.roi_pct;
+      document.getElementById('sIb').value = state.settings.ib_l1_pct;
+      document.getElementById('sIb2').value = state.settings.ib_l2_pct;
+      document.getElementById('sFee').value = state.settings.withdrawal_fee_pct;
+      document.getElementById('sReg').value = state.settings.registration_fee;
+      document.getElementById('bnTitle').value = state.settings.banner_title || '';
+      document.getElementById('bnText').value = state.settings.banner_text || '';
+      document.getElementById('bnTarget').value = state.settings.banner_target || 1000;
+      document.getElementById('sDepAddr').value = state.settings.deposit_address || '';
+      document.getElementById('sDepNet').value = state.settings.deposit_network || 'USDT (TRC20)';
+      const qrPrev = document.getElementById('sQrPreview');
+      const qrSrc = state.qrDraft || state.settings.deposit_qr_url || '';
+      if(qrSrc){ qrPrev.src = qrSrc; qrPrev.classList.remove('hidden'); } else { qrPrev.classList.add('hidden'); qrPrev.removeAttribute('src'); }
+      if(!document.getElementById('payoutDate').value) document.getElementById('payoutDate').value = new Date().toISOString().slice(0,10);
     }
 
     document.getElementById('authTabLogin').addEventListener('click',()=>{document.getElementById('loginForm').classList.remove('hidden');document.getElementById('registerForm').classList.add('hidden');});
     document.getElementById('authTabRegister').addEventListener('click',()=>{document.getElementById('registerForm').classList.remove('hidden');document.getElementById('loginForm').classList.add('hidden');});
-    document.getElementById('loginForm').addEventListener('submit',handleLogin); document.getElementById('registerForm').addEventListener('submit',handleRegister);
-    document.getElementById('btnLogout').addEventListener('click',logout); document.getElementById('btnLogoutMobile').addEventListener('click',logout);
+    document.getElementById('loginForm').addEventListener('submit',handleLogin);
+    document.getElementById('registerForm').addEventListener('submit',handleRegister);
+    document.getElementById('btnLogout').addEventListener('click',logout);
+    document.getElementById('btnLogoutMobile').addEventListener('click',logout);
     document.getElementById('btnRefreshAll').addEventListener('click',()=>loadAllData(false));
     document.getElementById('btnMobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('hidden'));
     document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
-    document.getElementById('btnWithdraw').addEventListener('click',requestWithdrawal); document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
+    document.getElementById('btnWithdraw').addEventListener('click',requestWithdrawal);
+    document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
     document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
     document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
     document.getElementById('sQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.qrDraft=r.result;const p=document.getElementById('sQrPreview');p.src=state.qrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
