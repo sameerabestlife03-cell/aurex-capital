@@ -395,6 +395,10 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const state = { profile: null, isAdmin: false, allUsers: [], settings: { roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)', deposit_qr_url: '', banner_title: 'Milestone Motivation', banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000 }, packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [], profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '' };
 
+    function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
+    function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? 0); }
+    function getEarned(p){ return Number(p?.earned_amount ?? 0); }
+
     function setStatus(m, t='ok'){ document.getElementById('statusText').textContent=m; document.getElementById('statusDot').className='w-2.5 h-2.5 rounded-full shrink-0 '+(t==='err'?'bg-rose-400':t==='warn'?'bg-amber-400':'bg-emerald-400'); }
     function badge(s){ return s==='APPROVED'||s==='PAID'||s==='Active'||s==='ACTIVE'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${s}</span>`:s==='PENDING'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${s}</span>`:`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${s}</span>`; }
     function showTab(id){
@@ -560,7 +564,14 @@
     }
 
     // ---- ADMIN ACTIONS ----
-    async function approveDeposit(id){ const d=state.deposits.find(x=>String(x.id)===String(id)); if(!d||d.status!=='PENDING')return; await sb.from('deposits').update({status:'APPROVED',reviewed_at:new Date().toISOString()}).eq('id',id); await sb.from('user_packages').insert({user_id:d.user_id,package_id:d.package_id,principal_amount:d.amount,cap_2x:Number(d.amount)*2,earned_amount:0,status:'ACTIVE'}); setStatus(`Approved Deposit #${id}`); await loadAllData(); }
+    async function approveDeposit(id){
+      const d=state.deposits.find(x=>String(x.id)===String(id));
+      if(!d||d.status!=='PENDING')return;
+      const amt = Number(d.amount || 0);
+      await sb.from('deposits').update({status:'APPROVED',reviewed_at:new Date().toISOString()}).eq('id',id);
+      await sb.from('user_packages').insert({user_id:d.user_id,package_id:d.package_id,principal_usd:amt,cap_2x_usd:amt*2,earned_amount:0,status:'ACTIVE'});
+      setStatus(`Approved Deposit #${id}`); await loadAllData();
+    }
     async function rejectDeposit(id){ await sb.from('deposits').update({status:'REJECTED',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Rejected Deposit #${id}`,'warn'); await loadAllData(); }
     async function markPaid(id){ await sb.from('withdrawals').update({status:'PAID',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Withdrawal #${id} PAID`); await loadAllData(); }
     async function approveProf(id){ const r=state.profileRequests.find(x=>String(x.id)===String(id)); if(!r)return; const patch={full_name:r.new_full_name,wallet_address:r.new_wallet_address}; if(r.new_password_hash)patch.withdrawal_password_hash=r.new_password_hash; await sb.from('users').update(patch).eq('id',r.user_id); await sb.from('profile_edit_requests').update({status:'APPROVED',reviewed_at:new Date().toISOString()}).eq('id',id); setStatus(`Profile #${id} approved`); await loadAllData(); }
@@ -573,14 +584,17 @@
       const roi=Number(state.settings.roi_pct||0.5)/100, l1=Number(state.settings.ib_l1_pct||0.2)/100, l2=Number(state.settings.ib_l2_pct||0.1)/100;
       let total=0;
       for(const p of state.userPackages.filter(x=>x.status==='ACTIVE')){
-        const cred=Math.min(Math.max(0,Number(p.cap_2x)-Number(p.earned_amount)),Number(p.principal_amount)*roi);
+        const principal = getPrincipal(p);
+        const cap2x = getCap2x(p);
+        const earned = getEarned(p);
+        const cred=Math.min(Math.max(0,cap2x-earned),principal*roi);
         if(cred<=0)continue;
-        const nextE=Number(p.earned_amount)+cred;
-        await sb.from('user_packages').update({earned_amount:nextE,status:nextE>=Number(p.cap_2x)?'EXPIRED':'ACTIVE'}).eq('id',p.id);
+        const nextE=earned+cred;
+        await sb.from('user_packages').update({earned_amount:nextE,status:nextE>=cap2x?'EXPIRED':'ACTIVE'}).eq('id',p.id);
         await sb.from('earnings_ledger').insert({user_id:p.user_id,source:'TRADING',rate_label:`${(roi*100).toFixed(1)}%`,amount:cred,note:`Daily ROI (${d})`,payout_date:d});
         total+=cred;
         const owner=state.allUsers.find(u=>u.id===p.user_id);
-        if(owner?.sponsor_id&&l1>0){ await sb.from('earnings_ledger').insert({user_id:owner.sponsor_id,source:'IB_L1',rate_label:`${(l1*100).toFixed(1)}%`,amount:Number(p.principal_amount)*l1,note:`L1 IB from ${owner.email}`,payout_date:d}); const sp=state.allUsers.find(u=>u.id===owner.sponsor_id); if(sp?.sponsor_id&&l2>0)await sb.from('earnings_ledger').insert({user_id:sp.sponsor_id,source:'IB_L2',rate_label:`${(l2*100).toFixed(1)}%`,amount:Number(p.principal_amount)*l2,note:`L2 IB from ${owner.email}`,payout_date:d}); }
+        if(owner?.sponsor_id&&l1>0){ await sb.from('earnings_ledger').insert({user_id:owner.sponsor_id,source:'IB_L1',rate_label:`${(l1*100).toFixed(1)}%`,amount:principal*l1,note:`L1 IB from ${owner.email}`,payout_date:d}); const sp=state.allUsers.find(u=>u.id===owner.sponsor_id); if(sp?.sponsor_id&&l2>0)await sb.from('earnings_ledger').insert({user_id:sp.sponsor_id,source:'IB_L2',rate_label:`${(l2*100).toFixed(1)}%`,amount:principal*l2,note:`L2 IB from ${owner.email}`,payout_date:d}); }
       }
       await sb.from('payout_runs').insert({run_date:d,total_paid:total});
       setStatus(`Payout ${d} complete ($${total.toFixed(2)}).`); await loadAllData();
@@ -605,17 +619,19 @@
       document.getElementById('cWorkBadge').textContent=state.settings.is_working_day?'Working Day: ACTIVE':'Working Day: OFF';
 
       const myP=state.userPackages.filter(p=>p.user_id===uid);
-      const actDep=myP.filter(p=>p.status==='ACTIVE').reduce((s,p)=>s+Number(p.principal_amount||0),0);
-      const cap=myP.reduce((s,p)=>s+Number(p.cap_2x||0),0);
-      const earned=myP.reduce((s,p)=>s+Number(p.earned_amount||0),0);
-      const rem=Math.max(0,cap-earned); const remPct=cap>0?(rem/cap)*100:0;
+      const actDep=myP.filter(p=>p.status==='ACTIVE').reduce((s,p)=>s+getPrincipal(p),0);
+      const cap=myP.reduce((s,p)=>s+getCap2x(p),0);
+      const earned=myP.reduce((s,p)=>s+getEarned(p),0);
+      const rem=Math.max(0,cap-earned);
+      const remPct=cap>0?(rem/cap)*100:0;
+      const usedPct=cap>0?Math.min(100,(earned/cap)*100):0;
       document.getElementById('bannerTitle').textContent=state.settings.banner_title||'Milestone Motivation';
       document.getElementById('bannerText').textContent=state.settings.banner_text||'';
       document.getElementById('bannerProgress').textContent=`Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent=actDep>=Number(state.settings.banner_target||1000)?'Target Reached':'In Progress';
       document.getElementById('activeDepText').textContent=`Active Deposit: $${actDep.toFixed(2)}`;
       document.getElementById('capSummaryText').textContent=`Remaining: ${remPct.toFixed(1)}% ($${earned.toFixed(2)} / $${cap.toFixed(2)})`;
-      document.getElementById('capBar').style.width=remPct.toFixed(1)+'%';
+      document.getElementById('capBar').style.width=usedPct.toFixed(1)+'%';
 
       const net = state.settings.deposit_network || 'USDT (TRC20)';
       document.getElementById('uDepositAddr').textContent=state.settings.deposit_address;
@@ -632,7 +648,7 @@
       document.getElementById('uEarnBody').innerHTML=myE.filter(e=>f==='ALL'||e.source===f).map((e,i)=>`<tr><td class="px-4 py-3">${i+1}</td><td class="px-4 py-3">${e.payout_date||'-'}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
       const l1=state.allUsers.filter(u=>u.sponsor_id===uid); const l1Ids=new Set(l1.map(u=>u.id)); const l2=state.allUsers.filter(u=>l1Ids.has(u.sponsor_id));
       const refs=[...l1.map(u=>({level:'L1',u})),...l2.map(u=>({level:'L2',u}))];
-      document.getElementById('uIbBody').innerHTML=refs.map(({level,u})=>{const inv=state.userPackages.filter(p=>p.user_id===u.id&&p.status==='ACTIVE').reduce((s,p)=>s+Number(p.principal_amount||0),0);return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$0.00</td><td class="px-4 py-3">${badge(actDep>0?'Active':'Locked')}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
+      document.getElementById('uIbBody').innerHTML=refs.map(({level,u})=>{const inv=state.userPackages.filter(p=>p.user_id===u.id&&p.status==='ACTIVE').reduce((s,p)=>s+getPrincipal(p),0);return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$0.00</td><td class="px-4 py-3">${badge(actDep>0?'Active':'Locked')}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
       const pend=state.profileRequests.filter(r=>r.user_id===uid&&r.status==='PENDING').length;
       document.getElementById('uProfPendingNote').textContent=pend?`${pend} pending edit request(s).`:'';
       document.getElementById('pName').value=state.profile.full_name||''; document.getElementById('pEmail').value=state.profile.email||''; document.getElementById('pAddr').value=state.profile.wallet_address||'';
@@ -652,7 +668,7 @@
       document.getElementById('aDepBody').innerHTML=state.deposits.map(d=>{const u=state.allUsers.find(x=>x.id===d.user_id);const p=state.packages.find(x=>String(x.id)===String(d.package_id));return `<tr><td class="px-4 py-3">${d.id}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url)}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 space-x-2">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;}).join('')||'<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
       document.getElementById('aWdBody').innerHTML=state.withdrawals.map(w=>`<tr><td class="px-4 py-3">${w.id}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('')||'<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
       document.getElementById('aProfBody').innerHTML=state.profileRequests.map(r=>`<tr><td class="px-4 py-3">${r.id}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('')||'<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
-      document.getElementById('aUpkgBody').innerHTML=state.userPackages.map(p=>{const pkg=state.packages.find(x=>String(x.id)===String(p.package_id));return `<tr><td class="px-4 py-3">${p.id}</td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${Number(p.principal_amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(p.earned_amount||0).toFixed(2)} / $${Number(p.cap_2x||0).toFixed(2)}</td><td class="px-4 py-3">${badge(p.status)}</td><td class="px-4 py-3">${p.status==='EXPIRED'?'Expired':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aUpkgBody').innerHTML=state.userPackages.map(p=>{const pkg=state.packages.find(x=>String(x.id)===String(p.package_id));return `<tr><td class="px-4 py-3">${p.id}</td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3">$${getEarned(p).toFixed(2)} / $${getCap2x(p).toFixed(2)}</td><td class="px-4 py-3">${badge(p.status)}</td><td class="px-4 py-3">${p.status==='EXPIRED'?'Expired':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;}).join('')||'<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
       document.getElementById('bUserId').innerHTML=state.allUsers.map(u=>`<option value="${u.id}">${u.email}</option>`).join('');
       document.getElementById('aUsersBody').innerHTML=state.allUsers.map(u=>`<tr><td class="px-4 py-2">${u.full_name||'-'}</td><td class="px-4 py-2">${u.email}</td><td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-sky-300">${u.referral_code||'-'}</td><td class="px-4 py-2 text-xs text-slate-400">${u.sponsor_id||'-'}</td></tr>`).join('');
       document.getElementById('sRoi').value=state.settings.roi_pct; document.getElementById('sIb').value=state.settings.ib_l1_pct; document.getElementById('sIb2').value=state.settings.ib_l2_pct; document.getElementById('sFee').value=state.settings.withdrawal_fee_pct; document.getElementById('sReg').value=state.settings.registration_fee;
