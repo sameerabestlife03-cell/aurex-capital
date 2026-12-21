@@ -199,7 +199,11 @@
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div class="text-sm"><span class="text-slate-400">Binance Deposit Address:</span> <strong id="uDepositAddr" class="text-sky-300 ml-1 break-all"></strong></div>
+          <div class="text-sm flex flex-wrap items-center gap-2">
+            <span class="text-slate-400">Binance Deposit Address:</span>
+            <strong id="uDepositAddr" class="text-sky-300 break-all"></strong>
+            <span id="uDepositNet" class="text-xs px-2.5 py-0.5 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/30 font-semibold">USDT (TRC20)</span>
+          </div>
           <span id="regFeeNotice" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 w-fit"></span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -209,8 +213,10 @@
         </div>
         <div id="qrBox" class="hidden pt-2">
           <div class="inline-flex flex-col items-center gap-2 p-3 rounded-xl bg-slate-950 border border-dashed border-slate-700">
+            <img id="qrImg" src="" alt="Deposit QR" class="hidden w-36 h-36 object-contain rounded-lg bg-white p-1.5" />
             <canvas id="qrCanvas" width="128" height="128"></canvas>
-            <span id="qrLabel" class="text-xs text-slate-400 break-all max-w-[200px] text-center"></span>
+            <span id="qrNetLabel" class="text-[11px] font-semibold text-sky-300">USDT (TRC20)</span>
+            <span id="qrLabel" class="text-xs text-slate-400 break-all max-w-[220px] text-center"></span>
           </div>
         </div>
       </div>
@@ -356,9 +362,20 @@
 
     <section id="a-pkg" class="tab-panel hidden space-y-6">
       <h2 class="text-2xl font-bold text-white">Packages, QR &amp; Calendar</h2>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap gap-3">
-        <input id="sDepAddr" type="text" class="flex-1 min-w-[240px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-        <button id="btnSaveAddr" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950">Update Address</button>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap gap-3 items-center">
+          <input id="sDepAddr" type="text" placeholder="Deposit Wallet Address" class="flex-1 min-w-[240px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          <select id="sDepNet" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white">
+            <option value="USDT (TRC20)">USDT (TRC20)</option>
+            <option value="USDT (BEP20)">USDT (BEP20)</option>
+          </select>
+          <button id="btnSaveAddr" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950">Update Address</button>
+        </div>
+        <div class="flex flex-wrap gap-3 items-center">
+          <input id="sQrFile" type="file" accept="image/*" class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+          <img id="sQrPreview" src="" alt="QR Preview" class="hidden w-12 h-12 object-contain rounded-lg bg-white p-1" />
+          <button id="btnClearQr" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Clear QR</button>
+        </div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap gap-3">
         <input id="nPkgName" type="text" placeholder="Package Name" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
@@ -376,7 +393,7 @@
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const state = { profile: null, isAdmin: false, allUsers: [], settings: { roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', banner_title: 'Milestone Motivation', banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000 }, packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [], profileRequests: [], payoutRuns: [], receiptDraft: '' };
+    const state = { profile: null, isAdmin: false, allUsers: [], settings: { roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)', deposit_qr_url: '', banner_title: 'Milestone Motivation', banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000 }, packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [], profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '' };
 
     function setStatus(m, t='ok'){ document.getElementById('statusText').textContent=m; document.getElementById('statusDot').className='w-2.5 h-2.5 rounded-full shrink-0 '+(t==='err'?'bg-rose-400':t==='warn'?'bg-amber-400':'bg-emerald-400'); }
     function badge(s){ return s==='APPROVED'||s==='PAID'||s==='Active'||s==='ACTIVE'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${s}</span>`:s==='PENDING'?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">${s}</span>`:`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">${s}</span>`; }
@@ -397,6 +414,7 @@
       const mDot = document.getElementById('mobileDot');
       const pBadge = document.getElementById('portalBadge');
       const banner = document.getElementById('statusBanner');
+      const net = state.settings.deposit_network || 'USDT (TRC20)';
 
       if(state.isAdmin){
         uNav.classList.add('hidden'); uNav.classList.remove('flex');
@@ -416,7 +434,7 @@
         bDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
         mBrand.textContent = 'AUREX CAPITAL'; mBrand.className = 'font-extrabold tracking-wide text-sky-400 text-sm';
         mDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
-        pBadge.textContent = 'Binance USDT (TRC20)'; pBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 w-fit shrink-0';
+        pBadge.textContent = `Binance ${net}`; pBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 w-fit shrink-0';
         banner.className = 'mb-6 px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
         document.getElementById('sessionRefBadge').textContent = `Referral Code: ${state.profile.referral_code||'-'}`;
         showTab('u-dash');
@@ -424,7 +442,28 @@
     }
     async function sha256(txt){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
     function genRef(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o='AX'; for(let i=0;i<6;i++)o+=c[Math.floor(Math.random()*c.length)]; return o; }
-    function drawQr(){ const c=document.getElementById('qrCanvas'); if(!c)return; const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#0f172a'; const a=state.settings.deposit_address||'AUREX'; for(let y=0;y<16;y++)for(let x=0;x<16;x++)if((a.charCodeAt((y*16+x)%a.length)+x*5+y*3)%2===0)ctx.fillRect(x*8,y*8,7,7); document.getElementById('qrLabel').textContent=a; }
+    function drawQr(){
+      const a = state.settings.deposit_address || 'AUREX';
+      const net = state.settings.deposit_network || 'USDT (TRC20)';
+      const qrUrl = state.settings.deposit_qr_url || '';
+      const img = document.getElementById('qrImg');
+      const c = document.getElementById('qrCanvas');
+      document.getElementById('qrNetLabel').textContent = net;
+      document.getElementById('qrLabel').textContent = a;
+      if (qrUrl) {
+        if (img) { img.src = qrUrl; img.classList.remove('hidden'); }
+        if (c) c.classList.add('hidden');
+        return;
+      }
+      if (img) { img.classList.add('hidden'); img.removeAttribute('src'); }
+      if (!c) return;
+      c.classList.remove('hidden');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#0f172a';
+      const seed = `${a}|${net}`;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((seed.charCodeAt((y * 16 + x) % seed.length) + x * 5 + y * 3) % 2 === 0) ctx.fillRect(x * 8, y * 8, 7, 7);
+    }
 
     async function handleLogin(e){
       e.preventDefault();
@@ -515,7 +554,7 @@
       const name=document.getElementById('pName').value.trim()||state.profile.full_name;
       const addr=document.getElementById('pAddr').value.trim()||state.profile.wallet_address;
       const newPass=document.getElementById('pWd').value.trim();
-      const {error}=await sb.from('profile_edit_requests').insert({user_id:state.profile.id,new_full_name:name,new_wallet_address:addr,new_wallet_network:'USDT (TRC20)',new_password_hash:newPass?await sha256(newPass):null,status:'PENDING'});
+      const {error}=await sb.from('profile_edit_requests').insert({user_id:state.profile.id,new_full_name:name,new_wallet_address:addr,new_wallet_network:state.settings.deposit_network||'USDT (TRC20)',new_password_hash:newPass?await sha256(newPass):null,status:'PENDING'});
       if(error)return setStatus(error.message,'err');
       document.getElementById('pWd').value=''; setStatus('Profile edit request sent for approval.'); await loadAllData();
     }
@@ -578,7 +617,10 @@
       document.getElementById('capSummaryText').textContent=`Remaining: ${remPct.toFixed(1)}% ($${earned.toFixed(2)} / $${cap.toFixed(2)})`;
       document.getElementById('capBar').style.width=remPct.toFixed(1)+'%';
 
+      const net = state.settings.deposit_network || 'USDT (TRC20)';
       document.getElementById('uDepositAddr').textContent=state.settings.deposit_address;
+      document.getElementById('uDepositNet').textContent=net;
+      document.getElementById('portalBadge').textContent=`Binance ${net}`;
       document.getElementById('regFeeNotice').textContent=myP.some(p=>p.status==='ACTIVE')?'1st Package Approved: Reg Fee $0.00':`1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
       const sortedPkgs=[...state.packages].sort((a,b)=>Number(a.min_usd??a.min_amount??50)-Number(b.min_usd??b.min_amount??50));
       document.getElementById('pkgGrid').innerHTML=sortedPkgs.map(p=>{const pr=Number(p.min_usd??p.min_amount??50);return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;}).join('');
@@ -616,6 +658,10 @@
       document.getElementById('sRoi').value=state.settings.roi_pct; document.getElementById('sIb').value=state.settings.ib_l1_pct; document.getElementById('sIb2').value=state.settings.ib_l2_pct; document.getElementById('sFee').value=state.settings.withdrawal_fee_pct; document.getElementById('sReg').value=state.settings.registration_fee;
       document.getElementById('bnTitle').value=state.settings.banner_title||''; document.getElementById('bnText').value=state.settings.banner_text||''; document.getElementById('bnTarget').value=state.settings.banner_target||1000;
       document.getElementById('sDepAddr').value=state.settings.deposit_address||'';
+      document.getElementById('sDepNet').value=state.settings.deposit_network||'USDT (TRC20)';
+      const qrPrev=document.getElementById('sQrPreview');
+      const qrSrc=state.qrDraft||state.settings.deposit_qr_url||'';
+      if(qrSrc){ qrPrev.src=qrSrc; qrPrev.classList.remove('hidden'); } else { qrPrev.classList.add('hidden'); qrPrev.removeAttribute('src'); }
       if(!document.getElementById('payoutDate').value) document.getElementById('payoutDate').value=new Date().toISOString().slice(0,10);
     }
 
@@ -630,6 +676,8 @@
     document.getElementById('btnWithdraw').addEventListener('click',requestWithdrawal); document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
     document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
     document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
+    document.getElementById('sQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.qrDraft=r.result;const p=document.getElementById('sQrPreview');p.src=state.qrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
+    document.getElementById('btnClearQr').addEventListener('click',async()=>{state.qrDraft='';document.getElementById('sQrFile').value='';const {error}=await sb.from('system_settings').update({deposit_qr_url:null}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('QR cleared.');await loadAllData();});
     document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
     document.getElementById('earnFilter').addEventListener('change',()=>{if(!state.isAdmin)renderUser();});
 
@@ -638,12 +686,12 @@
     document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);});
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
-    document.getElementById('btnSaveSettings').addEventListener('click',async()=>{await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);setStatus('Settings saved.');await loadAllData();});
+    document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
     document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',rate_label:'Manual',amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
-    document.getElementById('btnSaveBanner').addEventListener('click',async()=>{await sb.from('system_settings').update({banner_title:document.getElementById('bnTitle').value.trim(),banner_text:document.getElementById('bnText').value.trim(),banner_target:parseFloat(document.getElementById('bnTarget').value)||1000}).eq('id',state.settings.id);setStatus('Banner saved.');await loadAllData();});
-    document.getElementById('btnSaveAddr').addEventListener('click',async()=>{await sb.from('system_settings').update({deposit_address:document.getElementById('sDepAddr').value.trim()}).eq('id',state.settings.id);setStatus('Address saved.');await loadAllData();});
+    document.getElementById('btnSaveBanner').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({banner_title:document.getElementById('bnTitle').value.trim(),banner_text:document.getElementById('bnText').value.trim(),banner_target:parseFloat(document.getElementById('bnTarget').value)||1000}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Banner saved.');await loadAllData();});
+    document.getElementById('btnSaveAddr').addEventListener('click',async()=>{const payload={deposit_address:document.getElementById('sDepAddr').value.trim(),deposit_network:document.getElementById('sDepNet').value};if(state.qrDraft)payload.deposit_qr_url=state.qrDraft;const {error}=await sb.from('system_settings').update(payload).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');state.qrDraft='';document.getElementById('sQrFile').value='';setStatus('Address, network & QR saved.');await loadAllData();});
     document.getElementById('btnAddPkg').addEventListener('click',async()=>{const name=document.getElementById('nPkgName').value.trim();const price=parseFloat(document.getElementById('nPkgPrice').value);if(!name||!price)return;await sb.from('packages').insert({name,min_amount:price,max_amount:price});document.getElementById('nPkgName').value='';document.getElementById('nPkgPrice').value='';setStatus('Package added.');await loadAllData();});
-    document.getElementById('btnToggleWork').addEventListener('click',async()=>{await sb.from('system_settings').update({is_working_day:!state.settings.is_working_day}).eq('id',state.settings.id);setStatus('Working day toggled.');await loadAllData();});
+    document.getElementById('btnToggleWork').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({is_working_day:!state.settings.is_working_day}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Working day toggled.');await loadAllData();});
 
     loadAllData(true);
   </script>
