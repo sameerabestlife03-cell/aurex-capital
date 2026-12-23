@@ -625,6 +625,7 @@
       state.isAdmin ? renderAdmin() : renderUser();
     }
 
+    // ---- USER ACTIONS ----
     async function buyPackage(pkgId){
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
       if(!pkg) return;
@@ -677,6 +678,7 @@
       await loadAllData();
     }
 
+    // ---- ADMIN ACTIONS ----
     async function approveDeposit(id){
       const d = state.deposits.find(x => String(x.id) === String(id));
       if(!d || d.status !== 'PENDING') return;
@@ -754,10 +756,10 @@
       const ledgerRows = [];
       let totalPaid = 0;
 
+      const liveRoiRate = defaultRoi;
       for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
         const principal = getPrincipal(p);
-        const pkgRate = Number(p.daily_roi_pct ?? state.settings.roi_pct ?? 0.5) / 100;
-        const rate = pkgRate > 0 ? pkgRate : defaultRoi;
+        const rate = liveRoiRate;
         const rawRoi = principal * rate;
         if(rawRoi <= 0) continue;
 
@@ -769,8 +771,8 @@
         userEarnedMap[uid] = (userEarnedMap[uid] || 0) + cred;
         totalPaid += cred;
         ledgerRows.push({
-          user_id: uid, source: 'TRADING', rate_label: `${(rate*100).toFixed(2)}%`,
-          amount: cred, note: `Daily ROI (${d})`, payout_date: d
+          user_id: uid, source: 'TRADING', source_type: 'TRADING', rate_label: `${(rate*100).toFixed(2)}%`,
+          amount: cred, amount_usd: cred, note: `Daily ROI (${d})`, payout_date: d
         });
       }
 
@@ -791,8 +793,8 @@
             userEarnedMap[l1Id] = (userEarnedMap[l1Id] || 0) + cred1;
             totalPaid += cred1;
             ledgerRows.push({
-              user_id: l1Id, source: 'IB_L1', rate_label: `${(l1Rate*100).toFixed(2)}%`,
-              amount: cred1, note: `L1 IB from ${owner.email} (${d})`, payout_date: d
+              user_id: l1Id, source: 'IB_L1', source_type: 'IB_L1', rate_label: `${(l1Rate*100).toFixed(2)}%`,
+              amount: cred1, amount_usd: cred1, note: `L1 IB from ${owner.email} (${d})`, payout_date: d
             });
           }
         }
@@ -807,8 +809,8 @@
             userEarnedMap[l2Id] = (userEarnedMap[l2Id] || 0) + cred2;
             totalPaid += cred2;
             ledgerRows.push({
-              user_id: l2Id, source: 'IB_L2', rate_label: `${(l2Rate*100).toFixed(2)}%`,
-              amount: cred2, note: `L2 IB from ${owner.email} (${d})`, payout_date: d
+              user_id: l2Id, source: 'IB_L2', source_type: 'IB_L2', rate_label: `${(l2Rate*100).toFixed(2)}%`,
+              amount: cred2, amount_usd: cred2, note: `L2 IB from ${owner.email} (${d})`, payout_date: d
             });
           }
         }
@@ -998,7 +1000,7 @@
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
     document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
-    document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',rate_label:'Manual',amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
+    document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',source_type:'BONUS',rate_label:'Manual',amount,amount_usd:amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
     document.getElementById('btnSaveBanner').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({banner_title:document.getElementById('bnTitle').value.trim(),banner_text:document.getElementById('bnText').value.trim(),banner_target:parseFloat(document.getElementById('bnTarget').value)||1000}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Banner saved.');await loadAllData();});
     document.getElementById('btnSaveAddr').addEventListener('click',async()=>{const payload={deposit_address:document.getElementById('sDepAddr').value.trim(),deposit_network:document.getElementById('sDepNet').value};if(state.qrDraft)payload.deposit_qr_url=state.qrDraft;const {error}=await sb.from('system_settings').update(payload).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');state.qrDraft='';document.getElementById('sQrFile').value='';setStatus('Address, network & QR saved.');await loadAllData();});
     document.getElementById('btnAddPkg').addEventListener('click',async()=>{const name=document.getElementById('nPkgName').value.trim();const price=parseFloat(document.getElementById('nPkgPrice').value);if(!name||!price)return;let {error}=await sb.from('packages').insert({name,min_usd:price,max_usd:price});if(error){({error}=await sb.from('packages').insert({name,min_amount:price,max_amount:price}));}if(error)return setStatus('Add package failed: '+error.message,'err');document.getElementById('nPkgName').value='';document.getElementById('nPkgPrice').value='';setStatus('Package added.');await loadAllData();});
