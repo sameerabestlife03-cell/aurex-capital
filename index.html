@@ -99,12 +99,14 @@
     <!-- USER NAV -->
     <nav id="userNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="u-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Dashboard</button>
-      <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Investment Packages</button>
-      <button type="button" data-tab="u-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. My Deposit History</button>
-      <button type="button" data-tab="u-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. My Withdrawal History</button>
-      <button type="button" data-tab="u-earn" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. Earnings History</button>
-      <button type="button" data-tab="u-ib" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. My IB History &amp; Commission</button>
-      <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. My Profile</button>
+      <button type="button" data-tab="u-pkgs" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. My Packages &amp; Expiry</button>
+      <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. Investment Packages</button>
+      <button type="button" data-tab="u-wd-req" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. Request Withdrawal</button>
+      <button type="button" data-tab="u-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. My Deposit History</button>
+      <button type="button" data-tab="u-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. My Withdrawal History</button>
+      <button type="button" data-tab="u-earn" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. Earnings History</button>
+      <button type="button" data-tab="u-ib" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">8. My IB History &amp; Commission</button>
+      <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">9. My Profile</button>
     </nav>
 
     <!-- ADMIN NAV -->
@@ -190,6 +192,31 @@
         </div>
       </div>
 
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white">My Packages &amp; Expiry Status</h3>
+            <p id="uDashPkgSummary" class="text-xs text-slate-400 mt-1">View active, expired, and blocked packages.</p>
+          </div>
+          <button type="button" data-goto-tab="u-pkgs" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition shrink-0">Open Packages</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
+            <p id="uDashWdSummary" class="text-xs text-slate-400 mt-1">Withdraw profits directly to your Binance address.</p>
+          </div>
+          <button type="button" data-goto-tab="u-wd-req" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition shrink-0">Withdraw</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="u-pkgs" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-bold text-white">My Packages &amp; Expiry Status</h2>
+          <p class="text-sm text-slate-400">Tracks active, blocked, and 2×-cap expired packages with progress bars.</p>
+        </div>
+      </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
@@ -220,7 +247,13 @@
           </table>
         </div>
       </div>
+    </section>
 
+    <section id="u-wd-req" class="tab-panel hidden space-y-5">
+      <div>
+        <h2 class="text-2xl font-bold text-white">Request Withdrawal (Binance)</h2>
+        <p class="text-sm text-slate-400">Submit a withdrawal request from your Main Wallet to your saved Binance address.</p>
+      </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
@@ -1044,8 +1077,12 @@
       document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
 
       const myP = state.userPackages.filter(p => p.user_id === uid);
-      const actDep = myP.filter(p => p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
+      const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE');
+      const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
+      const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
+      const actDep = activePkgs.reduce((s,p) => s + getPrincipal(p), 0);
       const cap = myP.reduce((s,p) => s + getCap2x(p), 0);
+      const overCap = Math.max(0, totalEarned - cap);
       const rem = Math.max(0, cap - totalEarned);
       const remPct = cap > 0 ? (rem / cap) * 100 : 0;
       const usedPct = cap > 0 ? Math.min(100, (totalEarned / cap) * 100) : 0;
@@ -1055,10 +1092,16 @@
       document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent = `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
+      document.getElementById('capSummaryText').textContent = overCap > 0
+        ? `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Over Cap: +$${overCap.toFixed(2)})`
+        : `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
       document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
-      const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
+      const dashPkgSum = document.getElementById('uDashPkgSummary');
+      if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
+      const dashWdSum = document.getElementById('uDashWdSummary');
+      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalEarned - wd).toFixed(2)}`;
+
       const expAlert = document.getElementById('uExpiryAlert');
       if(expAlert){
         if(expiredPkgs.length > 0){
@@ -1078,7 +1121,7 @@
           const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
           const principal = getPrincipal(p);
           const capP = getCap2x(p);
-          const earnedP = Math.min(capP, Number(p.earned_amount || 0) || (myP.length === 1 ? totalEarned : Number(p.earned_amount || 0)));
+          const earnedP = getPkgEarnedForDisplay(p);
           const pctP = capP > 0 ? Math.min(100, (earnedP / capP) * 100) : 0;
           const st = getEffectivePkgStatus(p);
           const actionBtn = st === 'EXPIRED'
@@ -1353,6 +1396,7 @@
     document.getElementById('uPkgBody')?.addEventListener('click', e => {
       if(e.target.closest('[data-goto-pkg]')) showTab('u-pkg');
     });
+    document.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.gotoTab)));
     document.getElementById('aUserSummaryBody')?.addEventListener('click', e => {
       const el = e.target.closest('[data-select-user]');
       if(!el) return;
