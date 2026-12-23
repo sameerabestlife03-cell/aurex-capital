@@ -1103,11 +1103,23 @@
 
       const availMainNow = Math.max(0, totalEarned - wd);
       const myPkgsCap = state.userPackages.filter(p => p.user_id === uid).reduce((s,p) => s + getCap2x(p), 0);
-      const withdrawableCapNow = myPkgsCap > 0 ? Math.max(0, myPkgsCap - wd) : availMainNow;
-      const maxWdNow = Math.min(availMainNow, withdrawableCapNow);
+      const capLeftToWithdraw = myPkgsCap > 0 ? Math.max(0, myPkgsCap - wd) : availMainNow;
+      const maxWdNow = Math.min(availMainNow, capLeftToWithdraw);
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
       if (wdAvailEl) wdAvailEl.textContent = '$' + maxWdNow.toFixed(2);
+      let wdSubEl = document.getElementById('wdCapSub');
+      if (!wdSubEl && wdAvailEl && wdAvailEl.parentElement) {
+        wdSubEl = document.createElement('p');
+        wdSubEl.id = 'wdCapSub';
+        wdSubEl.className = 'text-[11px] text-slate-400 mt-1';
+        wdAvailEl.parentElement.appendChild(wdSubEl);
+      }
+      if (wdSubEl) {
+        wdSubEl.textContent = myPkgsCap > 0
+          ? `2× Cap Left: $${capLeftToWithdraw.toFixed(2)} · Wallet: $${availMainNow.toFixed(2)}`
+          : `Wallet: $${availMainNow.toFixed(2)}`;
+      }
       const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
       if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
       const wdAmtInput = document.getElementById('wdAmount');
