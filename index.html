@@ -145,7 +145,7 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Trading Profit</p><p id="cTrading" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">IB Commission (L1 + L2)</p><p id="cIB" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Bonus Wallet</p><p id="cBonus" class="text-2xl font-extrabold text-emerald-400 mt-2">$0.00</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus + Expired Principal − Withdrawn</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus − Withdrawn</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Live Rates</p>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -261,9 +261,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-            <p class="text-[11px] uppercase tracking-wider text-slate-400">2× Cap Withdrawable Limit</p>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Available Main Wallet</p>
             <p id="wdAvailMain" class="text-lg font-extrabold text-sky-400 mt-1">$0.00</p>
-            <p id="wdCapSubNote" class="text-[10px] text-slate-400 mt-0.5">Main Wallet: $0.00 • Cap: $0.00</p>
           </div>
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
             <p class="text-[11px] uppercase tracking-wider text-slate-400">Withdrawal Fee</p>
@@ -273,7 +272,8 @@
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
             <p class="text-[11px] uppercase tracking-wider text-slate-400">Estimated Net Payout</p>
             <p id="wdNetPreview" class="text-lg font-extrabold text-emerald-400 mt-1">$0.00</p>
-          </div></div>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input id="wdAmount" type="number" step="0.01" min="1" placeholder="Amount (USD)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
           <input id="wdPass" type="password" placeholder="Withdrawal Password" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
@@ -885,13 +885,9 @@
       const pass = document.getElementById('wdPass').value;
       if(state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== await sha256(pass)) return setStatus('Wrong withdrawal password.', 'err');
       const earns = state.earnings.filter(e => e.user_id === state.profile.id).reduce((s,e) => s + Number(e.amount||0), 0);
-      const myPkgs = state.userPackages.filter(p => p.user_id === state.profile.id);
-      const totalCap2x = myPkgs.reduce((s,p) => s + getCap2x(p), 0);
       const wds = state.withdrawals.filter(w => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
       const main = Math.max(0, earns - wds);
-      const remainingCap2x = Math.max(0, totalCap2x - wds);
-      const maxAllowed = totalCap2x > 0 ? Math.min(main, remainingCap2x) : main;
-      if(!amt || amt <= 0 || amt > maxAllowed) return setStatus(`Exceeds 2× Cap withdrawable limit ($${maxAllowed.toFixed(2)}).`, 'warn');
+      if(!amt || amt <= 0 || amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
       const {error} = await sb.from('withdrawals').insert({
         user_id: state.profile.id, amount: amt, fee, net_amount: amt - fee,
@@ -1088,26 +1084,10 @@
       const uid = state.profile.id;
       document.getElementById('sessionUser').textContent = `Investor: ${state.profile.full_name||state.profile.email}`;
       document.getElementById('wdAddrLabel').textContent = state.profile.wallet_address || 'Not Set';
-
-      const myE = state.earnings.filter(e => e.user_id === uid);
-      const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
-      const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
-      const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
-      const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
-      const totalEarned = trading + ib + bonus;
-
-      const myP = state.userPackages.filter(p => p.user_id === uid);
-      const totalCap2x = myP.reduce((s,p) => s + getCap2x(p), 0);
-      const remainingCap2x = Math.max(0, totalCap2x - wd);
-      const availMainNow = Math.max(0, totalEarned - wd);
-      const withdrawLimit2x = totalCap2x > 0 ? Math.min(availMainNow, remainingCap2x) : availMainNow;
-      const displayCapLimit = totalCap2x > 0 ? remainingCap2x : availMainNow;
-
+      const availMainNow = Math.max(0, (trading + ib + bonus) - wd);
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
-      if (wdAvailEl) wdAvailEl.textContent = '$' + displayCapLimit.toFixed(2);
-      const wdCapSubEl = document.getElementById('wdCapSubNote');
-      if (wdCapSubEl) wdCapSubEl.textContent = `Main Wallet: $${availMainNow.toFixed(2)} • Max Now: $${withdrawLimit2x.toFixed(2)}`;
+      if (wdAvailEl) wdAvailEl.textContent = '$' + availMainNow.toFixed(2);
       const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
       if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
       const wdAmtInput = document.getElementById('wdAmount');
@@ -1119,15 +1099,23 @@
       if (wdFeeEl) wdFeeEl.textContent = '$' + feeVal.toFixed(2);
       if (wdNetEl) wdNetEl.textContent = '$' + netVal.toFixed(2);
 
+      const myE = state.earnings.filter(e => e.user_id === uid);
+      const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
+      const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
+      const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
+      const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
+      const totalEarned = trading + ib + bonus;
+
       document.getElementById('cTrading').textContent = '$' + trading.toFixed(2);
       document.getElementById('cIB').textContent = '$' + ib.toFixed(2);
       document.getElementById('cBonus').textContent = '$' + bonus.toFixed(2);
-      document.getElementById('cMain').textContent = '$' + availMainNow.toFixed(2);
+      document.getElementById('cMain').textContent = '$' + Math.max(0, totalEarned - wd).toFixed(2);
       document.getElementById('cRoi').textContent = Number(state.settings.roi_pct||0.5).toFixed(1) + '%';
       document.getElementById('cIbRate').textContent = Number(state.settings.ib_l1_pct||0.2).toFixed(1) + '%';
       document.getElementById('cIb2Rate').textContent = Number(state.settings.ib_l2_pct||0.1).toFixed(1) + '%';
       document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
 
+      const myP = state.userPackages.filter(p => p.user_id === uid);
       const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE');
       const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
       const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
@@ -1151,7 +1139,7 @@
       const dashPkgSum = document.getElementById('uDashPkgSummary');
       if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
       const dashWdSum = document.getElementById('uDashWdSummary');
-      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalWithdrawable - wd).toFixed(2)}`;
+      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalEarned - wd).toFixed(2)}`;
 
       const expAlert = document.getElementById('uExpiryAlert');
       if(expAlert){
@@ -1199,16 +1187,16 @@
       }
 
       const net = state.settings.deposit_network || 'USDT (TRC20)';
-      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address || '0x71C7656EC7ab88b098defB751B7401B5f6d8976F';
+      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address;
       document.getElementById('uDepositNet').textContent = net;
       document.getElementById('portalBadge').textContent = `Binance ${net}`;
       document.getElementById('regFeeNotice').textContent = myP.some(p => p.status === 'ACTIVE') ? '1st Package Approved: Reg Fee $0.00' : `1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
 
-      const sortedPkgs = [...(state.packages || [])].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
+      const sortedPkgs = [...state.packages].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
       document.getElementById('pkgGrid').innerHTML = sortedPkgs.length ? sortedPkgs.map(p => {
         const pr = Number(p.min_usd ?? p.min_amount ?? 50);
         return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
-      }).join('') : '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No packages in Supabase yet. Add your packages from Admin → 8. Packages, QR & Calendar.</div>';
+      }).join('') : '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No packages in Supabase yet. Add your packages from Admin &rarr; 8. Packages, QR &amp; Calendar.</div>';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
       document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map((d,i) => {
