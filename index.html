@@ -1199,16 +1199,16 @@
       }
 
       const net = state.settings.deposit_network || 'USDT (TRC20)';
-      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address;
+      document.getElementById('uDepositAddr').textContent = state.settings.deposit_address || '0x71C7656EC7ab88b098defB751B7401B5f6d8976F';
       document.getElementById('uDepositNet').textContent = net;
       document.getElementById('portalBadge').textContent = `Binance ${net}`;
       document.getElementById('regFeeNotice').textContent = myP.some(p => p.status === 'ACTIVE') ? '1st Package Approved: Reg Fee $0.00' : `1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
 
-      const sortedPkgs = [...state.packages].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
-      document.getElementById('pkgGrid').innerHTML = sortedPkgs.map(p => {
+      const sortedPkgs = [...(state.packages || [])].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
+      document.getElementById('pkgGrid').innerHTML = sortedPkgs.length ? sortedPkgs.map(p => {
         const pr = Number(p.min_usd ?? p.min_amount ?? 50);
         return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
-      }).join('');
+      }).join('') : '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No packages in Supabase yet. Add your packages from Admin → 8. Packages, QR & Calendar.</div>';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
       document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map((d,i) => {
