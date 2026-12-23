@@ -548,12 +548,26 @@
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
     function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? getPrincipal(p) * 2); }
     function getEarned(p){ return Number(p?.earned_amount ?? p?.earned_usd ?? 0); }
+    function getPkgEarnedForDisplay(p){
+      const direct = getEarned(p);
+      const cap = getCap2x(p);
+      if(direct > 0) return direct;
+      const uid = p?.user_id;
+      if(!uid) return 0;
+      const userEarned = state.earnings.filter(e => e.user_id === uid).reduce((s,e) => s + Number(e.amount||0), 0);
+      const userPkgs = state.userPackages.filter(x => x.user_id === uid);
+      const totalPrincipal = userPkgs.reduce((s,x) => s + getPrincipal(x), 0);
+      if(totalPrincipal <= 0 || userEarned <= 0) return 0;
+      const share = (getPrincipal(p) / totalPrincipal) * userEarned;
+      return cap > 0 ? Math.min(cap, share) : share;
+    }
     function getEffectivePkgStatus(p){
       if(!p) return 'UNKNOWN';
       if(p.status === 'BLOCKED') return 'BLOCKED';
       if(p.status === 'EXPIRED') return 'EXPIRED';
       const cap = getCap2x(p);
-      if(cap > 0 && getEarned(p) >= cap - 1e-9) return 'EXPIRED';
+      const earned = Math.max(getEarned(p), getPkgEarnedForDisplay(p));
+      if(cap > 0 && earned >= cap - 1e-9) return 'EXPIRED';
       return p.status || 'ACTIVE';
     }
     function fmtDateTime(val){
@@ -1228,14 +1242,16 @@
         document.getElementById('aSelectedUserSub').textContent = selUser?.email || state.selectedAdminUserId;
         document.getElementById('aUpkgBody').innerHTML = filteredAPkgs.map((p,i) => {
           const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
-          const uEarned = state.earnings.filter(e => e.user_id === p.user_id).reduce((s,e) => s + Number(e.amount||0), 0);
+          const uEarned = getPkgEarnedForDisplay(p);
           const capP = getCap2x(p);
           const st = getEffectivePkgStatus(p);
           const pctP = capP > 0 ? Math.min(100, (uEarned / capP) * 100) : 0;
           const statusTag = st === 'EXPIRED'
             ? `${badge('EXPIRED')}<div class="text-[10px] text-amber-300/90 mt-1">2× Cap Reached</div>`
-            : badge(st);
-          return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${selUser?.full_name || '-'}</div><div class="text-slate-400">${selUser?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
+            : st === 'BLOCKED'
+              ? `${badge('BLOCKED')}<div class="text-[10px] text-rose-300/90 mt-1">Blocked by Admin</div>`
+              : `${badge('ACTIVE')}<div class="text-[10px] text-emerald-300/80 mt-1">Running</div>`;
+          return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':st==='BLOCKED'?'bg-rose-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${selUser?.full_name || '-'}</div><div class="text-slate-400">${selUser?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':st==='BLOCKED'?'bg-rose-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
         }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No packages for this user in this filter.</td></tr>';
       } else {
         selCard.classList.add('hidden');
