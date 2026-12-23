@@ -145,7 +145,7 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Trading Profit</p><p id="cTrading" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">IB Commission (L1 + L2)</p><p id="cIB" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Bonus Wallet</p><p id="cBonus" class="text-2xl font-extrabold text-emerald-400 mt-2">$0.00</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus − Withdrawn</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus + Expired Principal − Withdrawn</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Live Rates</p>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -885,8 +885,11 @@
       const pass = document.getElementById('wdPass').value;
       if(state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== await sha256(pass)) return setStatus('Wrong withdrawal password.', 'err');
       const earns = state.earnings.filter(e => e.user_id === state.profile.id).reduce((s,e) => s + Number(e.amount||0), 0);
+      const expiredPrincipalWd = state.userPackages
+        .filter(p => p.user_id === state.profile.id && getEffectivePkgStatus(p) === 'EXPIRED')
+        .reduce((s,p) => s + getPrincipal(p), 0);
       const wds = state.withdrawals.filter(w => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
-      const main = Math.max(0, earns - wds);
+      const main = Math.max(0, (earns + expiredPrincipalWd) - wds);
       if(!amt || amt <= 0 || amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
       const {error} = await sb.from('withdrawals').insert({
@@ -1084,7 +1087,21 @@
       const uid = state.profile.id;
       document.getElementById('sessionUser').textContent = `Investor: ${state.profile.full_name||state.profile.email}`;
       document.getElementById('wdAddrLabel').textContent = state.profile.wallet_address || 'Not Set';
-      const availMainNow = Math.max(0, (trading + ib + bonus) - wd);
+
+      const myE = state.earnings.filter(e => e.user_id === uid);
+      const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
+      const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
+      const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
+      const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
+      const totalEarned = trading + ib + bonus;
+
+      const myP = state.userPackages.filter(p => p.user_id === uid);
+      const expiredPrincipalTotal = myP
+        .filter(p => getEffectivePkgStatus(p) === 'EXPIRED')
+        .reduce((s,p) => s + getPrincipal(p), 0);
+      const totalWithdrawable = totalEarned + expiredPrincipalTotal;
+      const availMainNow = Math.max(0, totalWithdrawable - wd);
+
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
       if (wdAvailEl) wdAvailEl.textContent = '$' + availMainNow.toFixed(2);
@@ -1099,23 +1116,15 @@
       if (wdFeeEl) wdFeeEl.textContent = '$' + feeVal.toFixed(2);
       if (wdNetEl) wdNetEl.textContent = '$' + netVal.toFixed(2);
 
-      const myE = state.earnings.filter(e => e.user_id === uid);
-      const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
-      const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
-      const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
-      const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
-      const totalEarned = trading + ib + bonus;
-
       document.getElementById('cTrading').textContent = '$' + trading.toFixed(2);
       document.getElementById('cIB').textContent = '$' + ib.toFixed(2);
       document.getElementById('cBonus').textContent = '$' + bonus.toFixed(2);
-      document.getElementById('cMain').textContent = '$' + Math.max(0, totalEarned - wd).toFixed(2);
+      document.getElementById('cMain').textContent = '$' + availMainNow.toFixed(2);
       document.getElementById('cRoi').textContent = Number(state.settings.roi_pct||0.5).toFixed(1) + '%';
       document.getElementById('cIbRate').textContent = Number(state.settings.ib_l1_pct||0.2).toFixed(1) + '%';
       document.getElementById('cIb2Rate').textContent = Number(state.settings.ib_l2_pct||0.1).toFixed(1) + '%';
       document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
 
-      const myP = state.userPackages.filter(p => p.user_id === uid);
       const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE');
       const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
       const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
@@ -1139,7 +1148,7 @@
       const dashPkgSum = document.getElementById('uDashPkgSummary');
       if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
       const dashWdSum = document.getElementById('uDashWdSummary');
-      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalEarned - wd).toFixed(2)}`;
+      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalWithdrawable - wd).toFixed(2)}`;
 
       const expAlert = document.getElementById('uExpiryAlert');
       if(expAlert){
