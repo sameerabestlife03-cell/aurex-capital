@@ -367,6 +367,8 @@
         <div><label class="text-xs text-slate-400">Name</label><input id="pName" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
         <div><label class="text-xs text-slate-400">Email</label><input id="pEmail" type="email" disabled class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-sm text-slate-400" /></div>
         <div><label class="text-xs text-slate-400">Binance Wallet Address</label><input id="pAddr" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div><label class="text-xs text-slate-400">Binance Network</label><select id="pNet" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"><option value="USDT (BEP20)">USDT (BEP20)</option><option value="USDT (TRC20)">USDT (TRC20)</option></select></div>
+        <div><label class="text-xs text-slate-400">Wallet QR Code (Optional)</label><input id="pQrFile" type="file" accept="image/*" class="mt-1 w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" /><img id="pQrPreview" src="" alt="Wallet QR" class="hidden mt-2 w-20 h-20 object-contain rounded-lg bg-white p-1" /></div>
         <div><label class="text-xs text-slate-400">New Withdrawal Password (blank = keep)</label><input id="pWd" type="password" placeholder="••••" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
         <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
           <button id="btnSaveProfile" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Submit Profile Edit Request</button>
@@ -590,7 +592,7 @@
         banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
       },
       packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [],
-      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
+      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', pQrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
     };
 
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
@@ -913,11 +915,18 @@
       const name = document.getElementById('pName').value.trim() || state.profile.full_name;
       const addr = document.getElementById('pAddr').value.trim() || state.profile.wallet_address;
       const newPass = document.getElementById('pWd').value.trim();
-      const {error} = await sb.from('profile_edit_requests').insert({
+      const net = document.getElementById('pNet')?.value || state.profile.wallet_network || state.settings.deposit_network || 'USDT (BEP20)';
+      const reqPayload = {
         user_id: state.profile.id, new_full_name: name, new_wallet_address: addr,
-        new_wallet_network: state.settings.deposit_network || 'USDT (TRC20)',
+        new_wallet_network: net,
         new_password_hash: newPass ? await sha256(newPass) : null, status: 'PENDING'
-      });
+      };
+      if(state.pQrDraft) reqPayload.new_wallet_qr_url = state.pQrDraft;
+      let {error} = await sb.from('profile_edit_requests').insert(reqPayload);
+      if(error && String(error.message||'').includes('new_wallet_qr_url')){
+        delete reqPayload.new_wallet_qr_url;
+        ({error} = await sb.from('profile_edit_requests').insert(reqPayload));
+      }
       if(error) return setStatus(error.message, 'err');
       document.getElementById('pWd').value = '';
       setStatus('Profile edit request sent for approval.');
@@ -957,12 +966,24 @@
       setStatus(`Withdrawal #${id} PAID`);
       await loadAllData();
     }
+    async function rejectWithdrawal(id){
+      const {error} = await sb.from('withdrawals').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
+      if(error) return setStatus(error.message, 'err');
+      setStatus(`Withdrawal #${id} REJECTED (balance & cap restored)`, 'warn');
+      await loadAllData();
+    }
     async function approveProf(id){
       const r = state.profileRequests.find(x => String(x.id) === String(id));
       if(!r) return;
       const patch = {full_name: r.new_full_name, wallet_address: r.new_wallet_address};
+      if(r.new_wallet_network) patch.wallet_network = r.new_wallet_network;
+      if(r.new_wallet_qr_url) patch.wallet_qr_url = r.new_wallet_qr_url;
       if(r.new_password_hash) patch.withdrawal_password_hash = r.new_password_hash;
-      await sb.from('users').update(patch).eq('id', r.user_id);
+      let {error: uErr} = await sb.from('users').update(patch).eq('id', r.user_id);
+      if(uErr && String(uErr.message||'').includes('wallet_qr_url')){
+        delete patch.wallet_qr_url;
+        await sb.from('users').update(patch).eq('id', r.user_id);
+      }
       await sb.from('profile_edit_requests').update({status: 'APPROVED', reviewed_at: new Date().toISOString()}).eq('id', id);
       setStatus(`Profile #${id} approved`);
       await loadAllData();
@@ -1272,6 +1293,11 @@
       document.getElementById('pName').value = state.profile.full_name || '';
       document.getElementById('pEmail').value = state.profile.email || '';
       document.getElementById('pAddr').value = state.profile.wallet_address || '';
+      const pNetEl = document.getElementById('pNet');
+      if(pNetEl) pNetEl.value = state.profile.wallet_network || 'USDT (BEP20)';
+      const pQrPrev = document.getElementById('pQrPreview');
+      const pQrSrc = state.pQrDraft || state.profile.wallet_qr_url || '';
+      if(pQrPrev){ if(pQrSrc){ pQrPrev.src = pQrSrc; pQrPrev.classList.remove('hidden'); } else { pQrPrev.classList.add('hidden'); pQrPrev.removeAttribute('src'); } }
       drawQr();
     }
 
@@ -1304,9 +1330,9 @@
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const orderedWds = [...state.withdrawals].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
-      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button><button data-rej-wd="${w.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr data-prof-id="${r.id}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3"><div class="text-white font-medium">${r.new_full_name||''} · <span class="text-sky-300 text-xs">${r.new_wallet_network||'USDT (BEP20)'}</span></div><div class="text-xs text-slate-400 break-all">${r.new_wallet_address||''}</div>${r.new_wallet_qr_url?`<div class="mt-1">${receiptCell(r.new_wallet_qr_url,'Wallet QR')}</div>`:''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const userIdsWithPkgs = Array.from(new Set(state.userPackages.map(p => p.user_id)));
       const userSummaries = userIdsWithPkgs.map(uid => {
@@ -1399,6 +1425,7 @@
     document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
     document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
     document.getElementById('sQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.qrDraft=r.result;const p=document.getElementById('sQrPreview');p.src=state.qrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
+    document.getElementById('pQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.pQrDraft=r.result;const p=document.getElementById('pQrPreview');p.src=state.pQrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
     document.getElementById('btnClearQr').addEventListener('click',async()=>{state.qrDraft='';document.getElementById('sQrFile').value='';const {error}=await sb.from('system_settings').update({deposit_qr_url:null}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('QR cleared.');await loadAllData();});
     document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
     document.getElementById('earnFilter').addEventListener('change',()=>{if(!state.isAdmin)renderUser();});
@@ -1425,8 +1452,17 @@
       if(e.target.dataset.apDep)approveDeposit(e.target.dataset.apDep);
       if(e.target.dataset.rjDep)rejectDeposit(e.target.dataset.rjDep);
     });
-    document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);});
-    document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
+    document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);if(e.target.dataset.rejWd)rejectWithdrawal(e.target.dataset.rejWd);});
+    document.getElementById('aProfBody').addEventListener('click',e=>{
+      const qBtn = e.target.closest('[data-view-receipt]');
+      if(qBtn){
+        const tr = qBtn.closest('[data-prof-id]');
+        const r = state.profileRequests.find(x => String(x.id) === String(tr?.dataset?.profId));
+        if(r?.new_wallet_qr_url) openReceiptModal(r.new_wallet_qr_url, `Wallet QR - ${r.new_full_name || 'User'}`);
+        return;
+      }
+      if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);
+    });
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
     document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
     document.getElementById('btnAddBonus').addEventListener('click',async()=>{
