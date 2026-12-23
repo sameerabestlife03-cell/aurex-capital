@@ -244,11 +244,14 @@
     </section>
 
     <section id="u-earn" class="tab-panel hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h2 class="text-2xl font-bold text-white">Earnings / Income History</h2>
-        <select id="earnFilter" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
-          <option value="ALL">All</option><option value="TRADING">TRADING</option><option value="IB_L1">IB_L1</option><option value="IB_L2">IB_L2</option><option value="BONUS">BONUS</option>
-        </select>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="earnDaySummary" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-semibold whitespace-nowrap"></span>
+          <select id="earnFilter" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white shrink-0">
+            <option value="ALL">All</option><option value="TRADING">TRADING</option><option value="IB_L1">IB_L1</option><option value="IB_L2">IB_L2</option><option value="BONUS">BONUS</option>
+          </select>
+        </div>
       </div>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
@@ -895,11 +898,18 @@
         if (tb !== ta) return tb - ta;
         return Number(b.id || 0) - Number(a.id || 0);
       });
+      const latestDay = sortedEarn[0] ? String(sortedEarn[0].payout_date || sortedEarn[0].created_at || '').slice(0, 10) : '';
+      const latestDaySum = latestDay
+        ? sortedEarn.filter(e => String(e.payout_date || e.created_at || '').slice(0, 10) === latestDay)
+            .reduce((s, e) => s + Number(e.amount || 0), 0)
+        : 0;
+      const sumEl = document.getElementById('earnDaySummary');
+      if (sumEl) sumEl.textContent = latestDay ? `${latestDay}: $${latestDaySum.toFixed(2)}` : 'Total: $0.00';
       document.getElementById('uEarnBody').innerHTML = sortedEarn.map((e,i) => {
         const amt = Number(e.amount || 0);
         const rateNum = parseFloat(String(e.rate_label || '').replace('%',''));
         const baseUsd = (rateNum > 0) ? (amt / (rateNum / 100)) : null;
-        const baseText = baseUsd ? `$${baseUsd.toFixed(2)}` : '-';
+        const baseText = baseUsd ? `$${baseUsd.toFixed(2)}` : (e.source === 'BONUS' ? 'Manual' : '-');
         return `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(e.created_at || e.payout_date)}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-slate-300">${baseText}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${amt.toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`;
       }).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
 
