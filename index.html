@@ -330,15 +330,47 @@
     <!-- ================= ADMIN PANELS ================= -->
     <section id="a-dash" class="tab-panel hidden space-y-6">
       <h2 class="text-2xl font-bold text-white">Admin Dashboard</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Total Investment</p><p id="aTotalInv" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p id="aTotalInvSub" class="text-[11px] text-slate-400 mt-1">Active $0 | Exp $0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Active Packages</p><p id="aAct" class="text-2xl font-extrabold mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Expired Packages</p><p id="aExp" class="text-2xl font-extrabold text-amber-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Blocked Packages</p><p id="aBlk" class="text-2xl font-extrabold text-rose-400 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Deposits</p><p id="aPDep" class="text-2xl font-extrabold text-amber-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Withdrawals</p><p id="aPWd" class="text-2xl font-extrabold text-sky-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Pending Profile Edits</p><p id="aPProf" class="text-2xl font-extrabold text-indigo-300 mt-2">0</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs text-slate-400 uppercase">Working Day</p><p id="aWork" class="text-2xl font-extrabold text-emerald-400 mt-2">YES</p></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Total Investment</p>
+          <p id="aTotalInv" class="text-xl sm:text-2xl font-extrabold text-sky-400 mt-2 truncate">$0.00</p>
+          <p id="aTotalInvSub" class="text-xs text-slate-400 mt-1.5">Active $0 | Exp $0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Active Packages</p>
+          <p id="aAct" class="text-2xl font-extrabold text-white mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">Running investments</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Expired Packages</p>
+          <p id="aExp" class="text-2xl font-extrabold text-amber-300 mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">2× cap reached</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Blocked Packages</p>
+          <p id="aBlk" class="text-2xl font-extrabold text-rose-400 mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">Paused by admin</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Pending Deposits</p>
+          <p id="aPDep" class="text-2xl font-extrabold text-amber-300 mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">Awaiting approval</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Pending Withdrawals</p>
+          <p id="aPWd" class="text-2xl font-extrabold text-sky-300 mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">Payout queue</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Pending Profile Edits</p>
+          <p id="aPProf" class="text-2xl font-extrabold text-indigo-300 mt-2">0</p>
+          <p class="text-xs text-slate-500 mt-1.5">KYC / wallet updates</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Working Day</p>
+          <p id="aWork" class="text-2xl font-extrabold text-emerald-400 mt-2">YES</p>
+          <p class="text-xs text-slate-500 mt-1.5">ROI payout status</p>
+        </div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <h3 class="text-base font-bold text-white">Working-Day Payout Runner (ROI + L1 IB + L2 IB)</h3>
@@ -364,11 +396,11 @@
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Changes</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aProfBody" class="divide-y divide-slate-800"></tbody></table></div>
     </section>
 
-    <section id="a-upkg" class="tab-panel hidden space-y-4">
+    <section id="a-upkg" class="tab-panel hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold text-white">User Packages (Active / Expired / Block)</h2>
-          <p class="text-xs text-slate-400">Monitor expired packages, cap progress, and block/unblock active investments.</p>
+          <h2 class="text-2xl font-bold text-white">User Packages (By User)</h2>
+          <p class="text-xs text-slate-400">Click a user to inspect their Active, Expired, and Blocked packages.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5" id="aUpkgFilterBar">
           <button type="button" data-apkg-filter="ALL" class="apkg-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950">All</button>
@@ -378,7 +410,40 @@
           <button type="button" id="btnExportExpiredCsv" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-sky-300 border border-slate-700 hover:bg-slate-700">Export Expired CSV</button>
         </div>
       </div>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Progress / 2× Cap</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aUpkgBody" class="divide-y divide-slate-800"></tbody></table></div>
+
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">#</th>
+              <th class="px-4 py-3">User</th>
+              <th class="px-4 py-3">Packages</th>
+              <th class="px-4 py-3">Total Invested</th>
+              <th class="px-4 py-3">Active / Expired / Blocked</th>
+              <th class="px-4 py-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="aUserSummaryBody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <div id="aSelectedUserCard" class="hidden bg-slate-900 border border-sky-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="aSelectedUserTitle" class="text-base font-bold text-white">Selected User Packages</h3>
+            <p id="aSelectedUserSub" class="text-xs text-slate-400"></p>
+          </div>
+          <button type="button" id="btnClearUserFilter" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Show All Users</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+              <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Progress / 2× Cap</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr>
+            </thead>
+            <tbody id="aUpkgBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section id="a-rates" class="tab-panel hidden space-y-6">
@@ -477,7 +542,7 @@
         banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
       },
       packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [],
-      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL'
+      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
     };
 
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
@@ -1122,19 +1187,59 @@
 
       document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      const filteredAPkgs = state.userPackages.filter(p => state.aPkgFilter === 'ALL' || getEffectivePkgStatus(p) === state.aPkgFilter);
-      document.getElementById('aUpkgBody').innerHTML = filteredAPkgs.map((p,i) => {
-        const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
-        const u = state.allUsers.find(x => x.id === p.user_id);
-        const uEarned = state.earnings.filter(e => e.user_id === p.user_id).reduce((s,e) => s + Number(e.amount||0), 0);
-        const capP = getCap2x(p);
-        const st = getEffectivePkgStatus(p);
-        const pctP = capP > 0 ? Math.min(100, (uEarned / capP) * 100) : 0;
-        const statusTag = st === 'EXPIRED'
-          ? `${badge('EXPIRED')}<div class="text-[10px] text-amber-300/90 mt-1">2× Cap Reached</div>`
-          : badge(st);
-        return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${u?.full_name || '-'}</div><div class="text-slate-400">${u?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
-      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      const userIdsWithPkgs = Array.from(new Set(state.userPackages.map(p => p.user_id)));
+      const userSummaries = userIdsWithPkgs.map(uid => {
+        const u = state.allUsers.find(x => x.id === uid);
+        const uPkgs = state.userPackages.filter(p => p.user_id === uid);
+        const totalInv = uPkgs.reduce((s,p) => s + getPrincipal(p), 0);
+        const cAct = uPkgs.filter(p => getEffectivePkgStatus(p) === 'ACTIVE').length;
+        const cExp = uPkgs.filter(p => getEffectivePkgStatus(p) === 'EXPIRED').length;
+        const cBlk = uPkgs.filter(p => getEffectivePkgStatus(p) === 'BLOCKED').length;
+        return { uid, u, count: uPkgs.length, totalInv, cAct, cExp, cBlk };
+      }).filter(row => {
+        if(state.aPkgFilter === 'ACTIVE') return row.cAct > 0;
+        if(state.aPkgFilter === 'EXPIRED') return row.cExp > 0;
+        if(state.aPkgFilter === 'BLOCKED') return row.cBlk > 0;
+        return true;
+      });
+
+      document.getElementById('aUserSummaryBody').innerHTML = userSummaries.map((row, idx) => {
+        const isSel = String(state.selectedAdminUserId) === String(row.uid);
+        return `<tr data-select-user="${row.uid}" class="cursor-pointer hover:bg-slate-800/60 ${isSel?'bg-sky-500/10':''}">
+          <td class="px-4 py-3 font-semibold text-slate-300">${idx+1}</td>
+          <td class="px-4 py-3 text-xs"><div class="font-bold text-white">${row.u?.full_name || '-'}</div><div class="text-slate-400">${row.u?.email || row.uid}</div></td>
+          <td class="px-4 py-3 font-semibold text-slate-200">${row.count}</td>
+          <td class="px-4 py-3 font-bold text-sky-300">$${row.totalInv.toFixed(2)}</td>
+          <td class="px-4 py-3 text-xs space-x-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">A: ${row.cAct}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">E: ${row.cExp}</span>
+            <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">B: ${row.cBlk}</span>
+          </td>
+          <td class="px-4 py-3"><button type="button" data-select-user="${row.uid}" class="px-3 py-1 rounded-lg text-xs font-bold ${isSel?'bg-sky-400 text-slate-950':'bg-slate-800 text-sky-300 border border-slate-700'}">${isSel?'Viewing':'View Packages'}</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No users match this filter.</td></tr>';
+
+      const selCard = document.getElementById('aSelectedUserCard');
+      if(state.selectedAdminUserId){
+        const selUser = state.allUsers.find(x => String(x.id) === String(state.selectedAdminUserId));
+        const filteredAPkgs = state.userPackages.filter(p => String(p.user_id) === String(state.selectedAdminUserId) && (state.aPkgFilter === 'ALL' || getEffectivePkgStatus(p) === state.aPkgFilter));
+        selCard.classList.remove('hidden');
+        document.getElementById('aSelectedUserTitle').textContent = `${selUser?.full_name || 'User'} — Packages`;
+        document.getElementById('aSelectedUserSub').textContent = selUser?.email || state.selectedAdminUserId;
+        document.getElementById('aUpkgBody').innerHTML = filteredAPkgs.map((p,i) => {
+          const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
+          const uEarned = state.earnings.filter(e => e.user_id === p.user_id).reduce((s,e) => s + Number(e.amount||0), 0);
+          const capP = getCap2x(p);
+          const st = getEffectivePkgStatus(p);
+          const pctP = capP > 0 ? Math.min(100, (uEarned / capP) * 100) : 0;
+          const statusTag = st === 'EXPIRED'
+            ? `${badge('EXPIRED')}<div class="text-[10px] text-amber-300/90 mt-1">2× Cap Reached</div>`
+            : badge(st);
+          return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${selUser?.full_name || '-'}</div><div class="text-slate-400">${selUser?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
+        }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No packages for this user in this filter.</td></tr>';
+      } else {
+        selCard.classList.add('hidden');
+      }
 
       document.getElementById('bUserId').innerHTML = state.allUsers.map(u => `<option value="${u.id}">${u.email}</option>`).join('');
       document.getElementById('aUsersBody').innerHTML = state.allUsers.map(u => `<tr><td class="px-4 py-2">${u.full_name||'-'}</td><td class="px-4 py-2">${u.email}</td><td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-sky-300">${u.referral_code||'-'}</td><td class="px-4 py-2 text-xs text-slate-400">${u.sponsor_id||'-'}</td></tr>`).join('');
@@ -1231,6 +1336,16 @@
     document.getElementById('btnViewExpiredPkgs')?.addEventListener('click', () => showTab('u-pkg'));
     document.getElementById('uPkgBody')?.addEventListener('click', e => {
       if(e.target.closest('[data-goto-pkg]')) showTab('u-pkg');
+    });
+    document.getElementById('aUserSummaryBody')?.addEventListener('click', e => {
+      const el = e.target.closest('[data-select-user]');
+      if(!el) return;
+      state.selectedAdminUserId = el.dataset.selectUser;
+      if(state.isAdmin) renderAdmin();
+    });
+    document.getElementById('btnClearUserFilter')?.addEventListener('click', () => {
+      state.selectedAdminUserId = '';
+      if(state.isAdmin) renderAdmin();
     });
     document.getElementById('aUpkgFilterBar')?.addEventListener('click', e => {
       const b = e.target.closest('[data-apkg-filter]');
