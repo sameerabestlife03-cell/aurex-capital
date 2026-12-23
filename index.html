@@ -252,7 +252,7 @@
       </div>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Source</th><th class="px-4 py-3">Rate</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Note</th></tr></thead>
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Source</th><th class="px-4 py-3">Rate</th><th class="px-4 py-3">Basis ($)</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Note</th></tr></thead>
           <tbody id="uEarnBody" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
@@ -886,7 +886,22 @@
       document.getElementById('uWdBody').innerHTML = state.withdrawals.filter(w => w.user_id === uid).map((w,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
 
       const f = document.getElementById('earnFilter').value;
-      document.getElementById('uEarnBody').innerHTML = myE.filter(e => f==='ALL' || e.source===f).map((e,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(e.created_at || e.payout_date)}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(e.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
+      const sortedEarn = [...myE].filter(e => f==='ALL' || e.source===f).sort((a,b) => {
+        const da = String(a.payout_date || a.created_at || '');
+        const db = String(b.payout_date || b.created_at || '');
+        if (db !== da) return db.localeCompare(da);
+        const ta = new Date(a.created_at || 0).getTime() || 0;
+        const tb = new Date(b.created_at || 0).getTime() || 0;
+        if (tb !== ta) return tb - ta;
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
+      document.getElementById('uEarnBody').innerHTML = sortedEarn.map((e,i) => {
+        const amt = Number(e.amount || 0);
+        const rateNum = parseFloat(String(e.rate_label || '').replace('%',''));
+        const baseUsd = (rateNum > 0) ? (amt / (rateNum / 100)) : null;
+        const baseText = baseUsd ? `$${baseUsd.toFixed(2)}` : '-';
+        return `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(e.created_at || e.payout_date)}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-slate-300">${baseText}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${amt.toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`;
+      }).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
 
       const l1 = state.allUsers.filter(u => u.sponsor_id === uid);
       const l1Ids = new Set(l1.map(u => u.id));
@@ -1000,7 +1015,7 @@
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
     document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
-    document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',source_type:'BONUS',rate_label:'Manual',amount,amount_usd:amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
+    document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',rate_label:'Manual',amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
     document.getElementById('btnSaveBanner').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({banner_title:document.getElementById('bnTitle').value.trim(),banner_text:document.getElementById('bnText').value.trim(),banner_target:parseFloat(document.getElementById('bnTarget').value)||1000}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Banner saved.');await loadAllData();});
     document.getElementById('btnSaveAddr').addEventListener('click',async()=>{const payload={deposit_address:document.getElementById('sDepAddr').value.trim(),deposit_network:document.getElementById('sDepNet').value};if(state.qrDraft)payload.deposit_qr_url=state.qrDraft;const {error}=await sb.from('system_settings').update(payload).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');state.qrDraft='';document.getElementById('sQrFile').value='';setStatus('Address, network & QR saved.');await loadAllData();});
     document.getElementById('btnAddPkg').addEventListener('click',async()=>{const name=document.getElementById('nPkgName').value.trim();const price=parseFloat(document.getElementById('nPkgPrice').value);if(!name||!price)return;let {error}=await sb.from('packages').insert({name,min_usd:price,max_usd:price});if(error){({error}=await sb.from('packages').insert({name,min_amount:price,max_amount:price}));}if(error)return setStatus('Add package failed: '+error.message,'err');document.getElementById('nPkgName').value='';document.getElementById('nPkgPrice').value='';setStatus('Package added.');await loadAllData();});
