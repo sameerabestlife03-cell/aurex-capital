@@ -145,7 +145,7 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Trading Profit</p><p id="cTrading" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">IB Commission (L1 + L2)</p><p id="cIB" class="text-2xl font-extrabold text-white mt-2">$0.00</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Bonus Wallet</p><p id="cBonus" class="text-2xl font-extrabold text-emerald-400 mt-2">$0.00</p></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus + Expired Principal − Withdrawn</p></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><p class="text-xs uppercase tracking-wider text-slate-400">Main Wallet</p><p id="cMain" class="text-2xl font-extrabold text-sky-400 mt-2">$0.00</p><p class="text-[11px] text-slate-500 mt-1">Trading + IB + Bonus − Withdrawn</p></div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Live Rates</p>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -885,11 +885,8 @@
       const pass = document.getElementById('wdPass').value;
       if(state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== await sha256(pass)) return setStatus('Wrong withdrawal password.', 'err');
       const earns = state.earnings.filter(e => e.user_id === state.profile.id).reduce((s,e) => s + Number(e.amount||0), 0);
-      const expiredPrincipalWd = state.userPackages
-        .filter(p => p.user_id === state.profile.id && getEffectivePkgStatus(p) === 'EXPIRED')
-        .reduce((s,p) => s + getPrincipal(p), 0);
       const wds = state.withdrawals.filter(w => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
-      const main = Math.max(0, (earns + expiredPrincipalWd) - wds);
+      const main = Math.max(0, earns - wds);
       if(!amt || amt <= 0 || amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
       const {error} = await sb.from('withdrawals').insert({
@@ -1096,11 +1093,7 @@
       const totalEarned = trading + ib + bonus;
 
       const myP = state.userPackages.filter(p => p.user_id === uid);
-      const expiredPrincipalTotal = myP
-        .filter(p => getEffectivePkgStatus(p) === 'EXPIRED')
-        .reduce((s,p) => s + getPrincipal(p), 0);
-      const totalWithdrawable = totalEarned + expiredPrincipalTotal;
-      const availMainNow = Math.max(0, totalWithdrawable - wd);
+      const availMainNow = Math.max(0, totalEarned - wd);
 
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
