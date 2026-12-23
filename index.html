@@ -893,11 +893,11 @@
       const main = Math.max(0, earns - wds);
       const myPkgs = state.userPackages.filter(p => p.user_id === state.profile.id);
       const totalCap2x = myPkgs.reduce((s,p) => s + getCap2x(p), 0);
-      const capLeft = Math.max(0, totalCap2x - earns);
-      const maxWithdrawable = Math.min(main, capLeft);
+      const withdrawableCap = totalCap2x > 0 ? Math.max(0, totalCap2x - wds) : main;
+      const maxWithdrawable = Math.min(main, withdrawableCap);
       if(!amt || amt <= 0) return setStatus('Enter a valid withdrawal amount.', 'warn');
       if(amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
-      if(totalCap2x > 0 && amt > maxWithdrawable) return setStatus(`2× Cap limit: max withdrawable is $${maxWithdrawable.toFixed(2)} (Remaining cap: $${capLeft.toFixed(2)}).`, 'warn');
+      if(totalCap2x > 0 && amt > maxWithdrawable) return setStatus(`2× Cap limit: max withdrawable is $${maxWithdrawable.toFixed(2)} (Cap left to withdraw: $${withdrawableCap.toFixed(2)}).`, 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
       const {error} = await sb.from('withdrawals').insert({
         user_id: state.profile.id, amount: amt, fee, net_amount: amt - fee,
@@ -1103,8 +1103,8 @@
 
       const availMainNow = Math.max(0, totalEarned - wd);
       const myPkgsCap = state.userPackages.filter(p => p.user_id === uid).reduce((s,p) => s + getCap2x(p), 0);
-      const capLeftNow = Math.max(0, myPkgsCap - totalEarned);
-      const maxWdNow = myPkgsCap > 0 ? Math.min(availMainNow, capLeftNow) : availMainNow;
+      const withdrawableCapNow = myPkgsCap > 0 ? Math.max(0, myPkgsCap - wd) : availMainNow;
+      const maxWdNow = Math.min(availMainNow, withdrawableCapNow);
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
       if (wdAvailEl) wdAvailEl.textContent = '$' + maxWdNow.toFixed(2);
