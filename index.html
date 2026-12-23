@@ -581,23 +581,45 @@
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
     function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? getPrincipal(p) * 2); }
     function getEarned(p){ return Number(p?.earned_amount ?? p?.earned_usd ?? 0); }
+    function computeWaterfallMap(userId){
+      const map = new Map();
+      if(!userId) return map;
+      const userEarned = state.earnings
+        .filter(e => e.user_id === userId)
+        .reduce((s,e) => s + Number(e.amount||0), 0);
+      const pkgs = state.userPackages
+        .filter(x => x.user_id === userId)
+        .sort((a,b) => {
+          const ta = new Date(a.created_at || 0).getTime() || 0;
+          const tb = new Date(b.created_at || 0).getTime() || 0;
+          if(ta !== tb) return ta - tb;
+          return Number(a.id || 0) - Number(b.id || 0);
+        });
+      let rem = Math.max(0, userEarned);
+      for(const p of pkgs){
+        const cap = getCap2x(p);
+        if(p.status === 'BLOCKED'){
+          map.set(String(p.id), { earned: Math.min(cap, getEarned(p)), cap, status: 'BLOCKED' });
+          continue;
+        }
+        const alloc = cap > 0 ? Math.min(cap, rem) : rem;
+        rem = Math.max(0, rem - alloc);
+        const status = (cap > 0 && alloc >= cap - 1e-9) ? 'EXPIRED' : (p.status || 'ACTIVE');
+        map.set(String(p.id), { earned: alloc, cap, status });
+      }
+      return map;
+    }
     function getPkgEarnedForDisplay(p){
-      const direct = getEarned(p);
-      const cap = getCap2x(p);
-      if(direct > 0) return direct;
-      const uid = p?.user_id;
-      if(!uid) return 0;
-      const userEarned = state.earnings.filter(e => e.user_id === uid).reduce((s,e) => s + Number(e.amount||0), 0);
-      const userPkgs = state.userPackages.filter(x => x.user_id === uid);
-      const totalPrincipal = userPkgs.reduce((s,x) => s + getPrincipal(x), 0);
-      if(totalPrincipal <= 0 || userEarned <= 0) return 0;
-      const share = (getPrincipal(p) / totalPrincipal) * userEarned;
-      return cap > 0 ? Math.min(cap, share) : share;
+      if(!p) return 0;
+      const wf = computeWaterfallMap(p.user_id).get(String(p.id));
+      if(wf) return wf.earned;
+      return Math.min(getCap2x(p), getEarned(p));
     }
     function getEffectivePkgStatus(p){
       if(!p) return 'UNKNOWN';
       if(p.status === 'BLOCKED') return 'BLOCKED';
-      if(p.status === 'EXPIRED') return 'EXPIRED';
+      const wf = computeWaterfallMap(p.user_id).get(String(p.id));
+      if(wf) return wf.status;
       const cap = getCap2x(p);
       const earned = Math.max(getEarned(p), getPkgEarnedForDisplay(p));
       if(cap > 0 && earned >= cap - 1e-9) return 'EXPIRED';
@@ -807,29 +829,17 @@
     }
 
     // ---- CAP & AUTO-EXPIRY HELPER ----
-    async function applyEarningsAndExpirePackages(userId, amountToApply) {
-      let rem = Number(amountToApply || 0);
-      if (rem <= 0) return;
-
-      const pkgs = state.userPackages
-        .filter(p => p.user_id === userId && p.status === 'ACTIVE')
-        .sort((a, b) => Number(a.id) - Number(b.id));
-
+    async function applyEarningsAndExpirePackages(userId, _amountToApply = 0) {
+      const wfMap = computeWaterfallMap(userId);
+      const pkgs = state.userPackages.filter(p => p.user_id === userId);
       for (const p of pkgs) {
-        if (rem <= 0) break;
-        const cap = getCap2x(p);
-        const curEarned = getEarned(p);
-        const room = Math.max(0, cap - curEarned);
-        const add = Math.min(room, rem);
-        const nextEarned = curEarned + add;
-        rem -= add;
-
-        const patch = { earned_amount: nextEarned };
-        if (nextEarned >= cap - 1e-9) patch.status = 'EXPIRED';
-
+        const wf = wfMap.get(String(p.id));
+        if (!wf) continue;
+        const patch = { earned_amount: wf.earned };
+        if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') patch.status = 'EXPIRED';
         const { error } = await sb.from('user_packages').update(patch).eq('id', p.id);
         if (error && String(error.message || '').includes('earned_amount')) {
-          if (nextEarned >= cap - 1e-9) {
+          if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') {
             await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
           }
         }
