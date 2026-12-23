@@ -99,12 +99,14 @@
     <!-- USER NAV -->
     <nav id="userNav" class="hidden flex-col gap-1">
       <button type="button" data-tab="u-dash" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">1. Dashboard</button>
-      <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Investment Packages</button>
-      <button type="button" data-tab="u-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. My Deposit History</button>
-      <button type="button" data-tab="u-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. My Withdrawal History</button>
-      <button type="button" data-tab="u-earn" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. Earnings History</button>
-      <button type="button" data-tab="u-ib" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. My IB History &amp; Commission</button>
-      <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. My Profile</button>
+      <button type="button" data-tab="u-pkgs" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. My Packages &amp; Expiry</button>
+      <button type="button" data-tab="u-pkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. Investment Packages</button>
+      <button type="button" data-tab="u-wd-req" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. Request Withdrawal</button>
+      <button type="button" data-tab="u-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. My Deposit History</button>
+      <button type="button" data-tab="u-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. My Withdrawal History</button>
+      <button type="button" data-tab="u-earn" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. Earnings History</button>
+      <button type="button" data-tab="u-ib" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">8. My IB History &amp; Commission</button>
+      <button type="button" data-tab="u-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">9. My Profile</button>
     </nav>
 
     <!-- ADMIN NAV -->
@@ -190,6 +192,31 @@
         </div>
       </div>
 
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white">My Packages &amp; Expiry Status</h3>
+            <p id="uDashPkgSummary" class="text-xs text-slate-400 mt-1">View active, expired, and blocked packages.</p>
+          </div>
+          <button type="button" data-goto-tab="u-pkgs" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition shrink-0">Open Packages</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
+            <p id="uDashWdSummary" class="text-xs text-slate-400 mt-1">Withdraw profits directly to your Binance address.</p>
+          </div>
+          <button type="button" data-goto-tab="u-wd-req" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition shrink-0">Withdraw</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="u-pkgs" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-bold text-white">My Packages &amp; Expiry Status</h2>
+          <p class="text-sm text-slate-400">Tracks active, blocked, and 2×-cap expired packages with progress bars.</p>
+        </div>
+      </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
@@ -220,11 +247,32 @@
           </table>
         </div>
       </div>
+    </section>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <section id="u-wd-req" class="tab-panel hidden space-y-5">
+      <div>
+        <h2 class="text-2xl font-bold text-white">Request Withdrawal (Binance)</h2>
+        <p class="text-sm text-slate-400">Submit a withdrawal request from your Main Wallet to your saved Binance address.</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
           <span class="text-xs text-slate-400">Wallet: <strong id="wdAddrLabel" class="text-sky-300"></strong></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Available Main Wallet</p>
+            <p id="wdAvailMain" class="text-lg font-extrabold text-sky-400 mt-1">$0.00</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Withdrawal Fee</p>
+            <p id="wdFeePreview" class="text-lg font-extrabold text-amber-300 mt-1">$0.00</p>
+            <p id="wdFeeRateLabel" class="text-[10px] text-slate-500 mt-0.5">2.0%</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Estimated Net Payout</p>
+            <p id="wdNetPreview" class="text-lg font-extrabold text-emerald-400 mt-1">$0.00</p>
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input id="wdAmount" type="number" step="0.01" min="1" placeholder="Amount (USD)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
@@ -548,12 +596,48 @@
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
     function getCap2x(p){ return Number(p?.cap_2x_usd ?? p?.cap_2x ?? getPrincipal(p) * 2); }
     function getEarned(p){ return Number(p?.earned_amount ?? p?.earned_usd ?? 0); }
+    function computeWaterfallMap(userId){
+      const map = new Map();
+      if(!userId) return map;
+      const userEarned = state.earnings
+        .filter(e => e.user_id === userId)
+        .reduce((s,e) => s + Number(e.amount||0), 0);
+      const pkgs = state.userPackages
+        .filter(x => x.user_id === userId)
+        .sort((a,b) => {
+          const ta = new Date(a.created_at || 0).getTime() || 0;
+          const tb = new Date(b.created_at || 0).getTime() || 0;
+          if(ta !== tb) return ta - tb;
+          return Number(a.id || 0) - Number(b.id || 0);
+        });
+      let rem = Math.max(0, userEarned);
+      for(const p of pkgs){
+        const cap = getCap2x(p);
+        if(p.status === 'BLOCKED'){
+          map.set(String(p.id), { earned: Math.min(cap, getEarned(p)), cap, status: 'BLOCKED' });
+          continue;
+        }
+        const alloc = cap > 0 ? Math.min(cap, rem) : rem;
+        rem = Math.max(0, rem - alloc);
+        const status = (cap > 0 && alloc >= cap - 1e-9) ? 'EXPIRED' : (p.status || 'ACTIVE');
+        map.set(String(p.id), { earned: alloc, cap, status });
+      }
+      return map;
+    }
+    function getPkgEarnedForDisplay(p){
+      if(!p) return 0;
+      const wf = computeWaterfallMap(p.user_id).get(String(p.id));
+      if(wf) return wf.earned;
+      return Math.min(getCap2x(p), getEarned(p));
+    }
     function getEffectivePkgStatus(p){
       if(!p) return 'UNKNOWN';
       if(p.status === 'BLOCKED') return 'BLOCKED';
-      if(p.status === 'EXPIRED') return 'EXPIRED';
+      const wf = computeWaterfallMap(p.user_id).get(String(p.id));
+      if(wf) return wf.status;
       const cap = getCap2x(p);
-      if(cap > 0 && getEarned(p) >= cap - 1e-9) return 'EXPIRED';
+      const earned = Math.max(getEarned(p), getPkgEarnedForDisplay(p));
+      if(cap > 0 && earned >= cap - 1e-9) return 'EXPIRED';
       return p.status || 'ACTIVE';
     }
     function fmtDateTime(val){
@@ -760,29 +844,17 @@
     }
 
     // ---- CAP & AUTO-EXPIRY HELPER ----
-    async function applyEarningsAndExpirePackages(userId, amountToApply) {
-      let rem = Number(amountToApply || 0);
-      if (rem <= 0) return;
-
-      const pkgs = state.userPackages
-        .filter(p => p.user_id === userId && p.status === 'ACTIVE')
-        .sort((a, b) => Number(a.id) - Number(b.id));
-
+    async function applyEarningsAndExpirePackages(userId, _amountToApply = 0) {
+      const wfMap = computeWaterfallMap(userId);
+      const pkgs = state.userPackages.filter(p => p.user_id === userId);
       for (const p of pkgs) {
-        if (rem <= 0) break;
-        const cap = getCap2x(p);
-        const curEarned = getEarned(p);
-        const room = Math.max(0, cap - curEarned);
-        const add = Math.min(room, rem);
-        const nextEarned = curEarned + add;
-        rem -= add;
-
-        const patch = { earned_amount: nextEarned };
-        if (nextEarned >= cap - 1e-9) patch.status = 'EXPIRED';
-
+        const wf = wfMap.get(String(p.id));
+        if (!wf) continue;
+        const patch = { earned_amount: wf.earned };
+        if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') patch.status = 'EXPIRED';
         const { error } = await sb.from('user_packages').update(patch).eq('id', p.id);
         if (error && String(error.message || '').includes('earned_amount')) {
-          if (nextEarned >= cap - 1e-9) {
+          if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') {
             await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
           }
         }
@@ -1012,13 +1084,27 @@
       const uid = state.profile.id;
       document.getElementById('sessionUser').textContent = `Investor: ${state.profile.full_name||state.profile.email}`;
       document.getElementById('wdAddrLabel').textContent = state.profile.wallet_address || 'Not Set';
-
       const myE = state.earnings.filter(e => e.user_id === uid);
       const trading = myE.filter(e => e.source === 'TRADING').reduce((s,e) => s + Number(e.amount||0), 0);
       const ib = myE.filter(e => e.source === 'IB_L1' || e.source === 'IB_L2').reduce((s,e) => s + Number(e.amount||0), 0);
       const bonus = myE.filter(e => e.source === 'BONUS').reduce((s,e) => s + Number(e.amount||0), 0);
       const wd = state.withdrawals.filter(w => w.user_id === uid && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
       const totalEarned = trading + ib + bonus;
+
+      const availMainNow = Math.max(0, totalEarned - wd);
+      const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
+      const wdAvailEl = document.getElementById('wdAvailMain');
+      if (wdAvailEl) wdAvailEl.textContent = '$' + availMainNow.toFixed(2);
+      const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
+      if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
+      const wdAmtInput = document.getElementById('wdAmount');
+      const amtVal = Math.max(0, parseFloat(wdAmtInput?.value || '0') || 0);
+      const feeVal = amtVal * (feePctNow / 100);
+      const netVal = Math.max(0, amtVal - feeVal);
+      const wdFeeEl = document.getElementById('wdFeePreview');
+      const wdNetEl = document.getElementById('wdNetPreview');
+      if (wdFeeEl) wdFeeEl.textContent = '$' + feeVal.toFixed(2);
+      if (wdNetEl) wdNetEl.textContent = '$' + netVal.toFixed(2);
 
       document.getElementById('cTrading').textContent = '$' + trading.toFixed(2);
       document.getElementById('cIB').textContent = '$' + ib.toFixed(2);
@@ -1030,8 +1116,12 @@
       document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
 
       const myP = state.userPackages.filter(p => p.user_id === uid);
-      const actDep = myP.filter(p => p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
+      const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE');
+      const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
+      const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
+      const actDep = activePkgs.reduce((s,p) => s + getPrincipal(p), 0);
       const cap = myP.reduce((s,p) => s + getCap2x(p), 0);
+      const overCap = Math.max(0, totalEarned - cap);
       const rem = Math.max(0, cap - totalEarned);
       const remPct = cap > 0 ? (rem / cap) * 100 : 0;
       const usedPct = cap > 0 ? Math.min(100, (totalEarned / cap) * 100) : 0;
@@ -1041,10 +1131,16 @@
       document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent = `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
+      document.getElementById('capSummaryText').textContent = overCap > 0
+        ? `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Over Cap: +$${overCap.toFixed(2)})`
+        : `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
       document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
-      const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
+      const dashPkgSum = document.getElementById('uDashPkgSummary');
+      if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
+      const dashWdSum = document.getElementById('uDashWdSummary');
+      if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalEarned - wd).toFixed(2)}`;
+
       const expAlert = document.getElementById('uExpiryAlert');
       if(expAlert){
         if(expiredPkgs.length > 0){
@@ -1064,7 +1160,7 @@
           const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
           const principal = getPrincipal(p);
           const capP = getCap2x(p);
-          const earnedP = Math.min(capP, Number(p.earned_amount || 0) || (myP.length === 1 ? totalEarned : Number(p.earned_amount || 0)));
+          const earnedP = getPkgEarnedForDisplay(p);
           const pctP = capP > 0 ? Math.min(100, (earnedP / capP) * 100) : 0;
           const st = getEffectivePkgStatus(p);
           const actionBtn = st === 'EXPIRED'
@@ -1097,10 +1193,10 @@
       document.getElementById('regFeeNotice').textContent = myP.some(p => p.status === 'ACTIVE') ? '1st Package Approved: Reg Fee $0.00' : `1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
 
       const sortedPkgs = [...state.packages].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
-      document.getElementById('pkgGrid').innerHTML = sortedPkgs.map(p => {
+      document.getElementById('pkgGrid').innerHTML = sortedPkgs.length ? sortedPkgs.map(p => {
         const pr = Number(p.min_usd ?? p.min_amount ?? 50);
         return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"><div><p class="text-xs uppercase text-slate-400">${p.name}</p><p class="text-3xl font-extrabold text-white mt-1">$${pr.toFixed(2)}</p><p class="text-xs text-emerald-400 mt-1">2× Cap: $${(pr*2).toFixed(2)}</p></div><button type="button" data-buy-pkg="${p.id}" class="w-full py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Buy via Binance</button></div>`;
-      }).join('');
+      }).join('') : '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No packages in Supabase yet. Add your packages from Admin &rarr; 8. Packages, QR &amp; Calendar.</div>';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
       document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map((d,i) => {
@@ -1228,14 +1324,16 @@
         document.getElementById('aSelectedUserSub').textContent = selUser?.email || state.selectedAdminUserId;
         document.getElementById('aUpkgBody').innerHTML = filteredAPkgs.map((p,i) => {
           const pkg = state.packages.find(x => String(x.id) === String(p.package_id));
-          const uEarned = state.earnings.filter(e => e.user_id === p.user_id).reduce((s,e) => s + Number(e.amount||0), 0);
+          const uEarned = getPkgEarnedForDisplay(p);
           const capP = getCap2x(p);
           const st = getEffectivePkgStatus(p);
           const pctP = capP > 0 ? Math.min(100, (uEarned / capP) * 100) : 0;
           const statusTag = st === 'EXPIRED'
             ? `${badge('EXPIRED')}<div class="text-[10px] text-amber-300/90 mt-1">2× Cap Reached</div>`
-            : badge(st);
-          return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${selUser?.full_name || '-'}</div><div class="text-slate-400">${selUser?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
+            : st === 'BLOCKED'
+              ? `${badge('BLOCKED')}<div class="text-[10px] text-rose-300/90 mt-1">Blocked by Admin</div>`
+              : `${badge('ACTIVE')}<div class="text-[10px] text-emerald-300/80 mt-1">Running</div>`;
+          return `<tr class="${st==='EXPIRED'?'bg-amber-500/5':st==='BLOCKED'?'bg-rose-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-200"><div class="font-semibold text-white">${selUser?.full_name || '-'}</div><div class="text-slate-400">${selUser?.email || p.user_id}</div></td><td class="px-4 py-3">${pkg?.name||'Pkg'}</td><td class="px-4 py-3">$${getPrincipal(p).toFixed(2)}</td><td class="px-4 py-3 min-w-[150px]"><div class="text-xs text-slate-300">$${uEarned.toFixed(2)} / $${capP.toFixed(2)} (${pctP.toFixed(0)}%)</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-1"><div class="h-full ${st==='EXPIRED'?'bg-amber-400':st==='BLOCKED'?'bg-rose-400':'bg-emerald-400'}" style="width:${pctP.toFixed(1)}%"></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(p.created_at)}</td><td class="px-4 py-3">${statusTag}</td><td class="px-4 py-3">${st==='EXPIRED'?'<span class="text-xs font-semibold text-amber-300">Expired</span>':`<button data-blk="${p.id}" class="px-3 py-1 rounded-lg text-xs font-bold ${p.status==='BLOCKED'?'bg-emerald-400 text-slate-950':'bg-rose-500 text-white'}">${p.status==='BLOCKED'?'Unblock':'Block'}</button>`}</td></tr>`;
         }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No packages for this user in this filter.</td></tr>';
       } else {
         selCard.classList.add('hidden');
@@ -1271,6 +1369,7 @@
     document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
     document.getElementById('btnWithdraw').addEventListener('click',requestWithdrawal);
+    document.getElementById('wdAmount').addEventListener('input', () => { if(!state.isAdmin) renderUser(); });
     document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
     document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
     document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
@@ -1337,6 +1436,7 @@
     document.getElementById('uPkgBody')?.addEventListener('click', e => {
       if(e.target.closest('[data-goto-pkg]')) showTab('u-pkg');
     });
+    document.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.gotoTab)));
     document.getElementById('aUserSummaryBody')?.addEventListener('click', e => {
       const el = e.target.closest('[data-select-user]');
       if(!el) return;
