@@ -171,7 +171,7 @@
           <h3 class="text-sm font-bold text-white uppercase tracking-wide">Unified 2× Lifetime Cap Progress</h3>
           <div class="flex flex-wrap gap-3 text-xs sm:text-sm">
             <span id="activeDepText" class="text-sky-300 font-semibold">Active Deposit: $0.00</span>
-            <span id="capSummaryText" class="text-slate-300">Remaining: 0.0% ($0.00 / $0.00)</span>
+            <span id="capSummaryText" class="text-slate-300">Earned: $0.00 / $0.00 (Remaining: 0.0%)</span>
           </div>
         </div>
         <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
@@ -628,6 +628,36 @@
       state.isAdmin ? renderAdmin() : renderUser();
     }
 
+    // ---- CAP & AUTO-EXPIRY HELPER ----
+    async function applyEarningsAndExpirePackages(userId, amountToApply) {
+      let rem = Number(amountToApply || 0);
+      if (rem <= 0) return;
+
+      const pkgs = state.userPackages
+        .filter(p => p.user_id === userId && p.status === 'ACTIVE')
+        .sort((a, b) => Number(a.id) - Number(b.id));
+
+      for (const p of pkgs) {
+        if (rem <= 0) break;
+        const cap = getCap2x(p);
+        const curEarned = getEarned(p);
+        const room = Math.max(0, cap - curEarned);
+        const add = Math.min(room, rem);
+        const nextEarned = curEarned + add;
+        rem -= add;
+
+        const patch = { earned_amount: nextEarned };
+        if (nextEarned >= cap - 1e-9) patch.status = 'EXPIRED';
+
+        const { error } = await sb.from('user_packages').update(patch).eq('id', p.id);
+        if (error && String(error.message || '').includes('earned_amount')) {
+          if (nextEarned >= cap - 1e-9) {
+            await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
+          }
+        }
+      }
+    }
+
     // ---- USER ACTIONS ----
     async function buyPackage(pkgId){
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
@@ -695,7 +725,7 @@
 
       const {error: pkgErr} = await sb.from('user_packages').insert({
         user_id: d.user_id, package_id: d.package_id, deposit_id: d.id,
-        principal_usd: amt, daily_roi_pct: roiPct, cap_2x_usd: amt * 2, status: 'ACTIVE'
+        principal_usd: amt, daily_roi_pct: roiPct, cap_2x_usd: amt * 2, earned_amount: 0, status: 'ACTIVE'
       });
       if(pkgErr) return setStatus('Package insert failed: ' + pkgErr.message, 'err');
 
@@ -759,11 +789,9 @@
       const ledgerRows = [];
       let totalPaid = 0;
 
-      const liveRoiRate = defaultRoi;
       for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
         const principal = getPrincipal(p);
-        const rate = liveRoiRate;
-        const rawRoi = principal * rate;
+        const rawRoi = principal * defaultRoi;
         if(rawRoi <= 0) continue;
 
         const uid = p.user_id;
@@ -774,7 +802,7 @@
         userEarnedMap[uid] = (userEarnedMap[uid] || 0) + cred;
         totalPaid += cred;
         ledgerRows.push({
-          user_id: uid, source: 'TRADING', source_type: 'TRADING', rate_label: `${(rate*100).toFixed(2)}%`,
+          user_id: uid, source: 'TRADING', source_type: 'TRADING', rate_label: `${(defaultRoi*100).toFixed(2)}%`,
           amount: cred, amount_usd: cred, note: `Daily ROI (${d})`, payout_date: d
         });
       }
@@ -824,6 +852,24 @@
         if(lErr) return setStatus('Payout ledger failed: ' + lErr.message, 'err');
       }
 
+      // Sync package earned_amount & auto-expire packages that hit 2x cap
+      const userAddedMap = {};
+      for(const r of ledgerRows){
+        userAddedMap[r.user_id] = (userAddedMap[r.user_id] || 0) + Number(r.amount || 0);
+      }
+      for(const [uid, added] of Object.entries(userAddedMap)){
+        await applyEarningsAndExpirePackages(uid, added);
+      }
+      for(const [uid, earnedSum] of Object.entries(userEarnedMap)){
+        const userPkgs = state.userPackages.filter(p => p.user_id === uid && p.status === 'ACTIVE');
+        const totalCap = userPkgs.reduce((s, p) => s + getCap2x(p), 0);
+        if(userPkgs.length && earnedSum >= totalCap - 1e-9){
+          for(const p of userPkgs){
+            await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
+          }
+        }
+      }
+
       const {error: rErr} = await sb.from('payout_runs').insert({run_date: d, total_paid: totalPaid});
       if(rErr) return setStatus('Payout run log failed: ' + rErr.message, 'err');
 
@@ -864,7 +910,7 @@
       document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent = `Remaining: ${remPct.toFixed(1)}% ($${totalEarned.toFixed(2)} / $${cap.toFixed(2)})`;
+      document.getElementById('capSummaryText').textContent = `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
       document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
       const net = state.settings.deposit_network || 'USDT (TRC20)';
@@ -1025,7 +1071,19 @@
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
     document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
-    document.getElementById('btnAddBonus').addEventListener('click',async()=>{const user_id=document.getElementById('bUserId').value;const amount=parseFloat(document.getElementById('bAmt').value);const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';if(!amount||amount<=0)return;await sb.from('earnings_ledger').insert({user_id,source:'BONUS',rate_label:'Manual',amount,note,payout_date:new Date().toISOString().slice(0,10)});document.getElementById('bAmt').value='';document.getElementById('bNote').value='';setStatus('Bonus added.');await loadAllData();});
+    document.getElementById('btnAddBonus').addEventListener('click',async()=>{
+      const user_id=document.getElementById('bUserId').value;
+      const amount=parseFloat(document.getElementById('bAmt').value);
+      const note=(document.getElementById('bNote').value||'').trim()||'Manual Bonus';
+      if(!amount||amount<=0)return;
+      const {error:bErr}=await sb.from('earnings_ledger').insert({user_id,source:'BONUS',rate_label:'Manual',amount,note,payout_date:new Date().toISOString().slice(0,10)});
+      if(bErr)return setStatus(bErr.message,'err');
+      await applyEarningsAndExpirePackages(user_id,amount);
+      document.getElementById('bAmt').value='';
+      document.getElementById('bNote').value='';
+      setStatus('Bonus added & package cap/expiry synced.');
+      await loadAllData();
+    });
     document.getElementById('btnSaveBanner').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({banner_title:document.getElementById('bnTitle').value.trim(),banner_text:document.getElementById('bnText').value.trim(),banner_target:parseFloat(document.getElementById('bnTarget').value)||1000}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Banner saved.');await loadAllData();});
     document.getElementById('btnSaveAddr').addEventListener('click',async()=>{const payload={deposit_address:document.getElementById('sDepAddr').value.trim(),deposit_network:document.getElementById('sDepNet').value};if(state.qrDraft)payload.deposit_qr_url=state.qrDraft;const {error}=await sb.from('system_settings').update(payload).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');state.qrDraft='';document.getElementById('sQrFile').value='';setStatus('Address, network & QR saved.');await loadAllData();});
     document.getElementById('btnAddPkg').addEventListener('click',async()=>{const name=document.getElementById('nPkgName').value.trim();const price=parseFloat(document.getElementById('nPkgPrice').value);if(!name||!price)return;let {error}=await sb.from('packages').insert({name,min_usd:price,max_usd:price});if(error){({error}=await sb.from('packages').insert({name,min_amount:price,max_amount:price}));}if(error)return setStatus('Add package failed: '+error.message,'err');document.getElementById('nPkgName').value='';document.getElementById('nPkgPrice').value='';setStatus('Package added.');await loadAllData();});
