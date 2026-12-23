@@ -619,7 +619,7 @@
         }
         const alloc = cap > 0 ? Math.min(cap, rem) : rem;
         rem = Math.max(0, rem - alloc);
-        const status = (cap > 0 && alloc >= cap - 1e-9) ? 'EXPIRED' : (p.status || 'ACTIVE');
+        const status = (cap > 0 && alloc >= cap - 1e-9) ? 'EXPIRED' : 'ACTIVE';
         map.set(String(p.id), { earned: alloc, cap, status });
       }
       return map;
@@ -852,6 +852,7 @@
         if (!wf) continue;
         const patch = { earned_amount: wf.earned };
         if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') patch.status = 'EXPIRED';
+        else if (wf.status === 'ACTIVE' && p.status === 'EXPIRED') patch.status = 'ACTIVE';
         const { error } = await sb.from('user_packages').update(patch).eq('id', p.id);
         if (error && String(error.message || '').includes('earned_amount')) {
           if (wf.status === 'EXPIRED' && p.status !== 'BLOCKED') {
