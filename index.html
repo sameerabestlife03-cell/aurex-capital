@@ -1014,6 +1014,12 @@
       setStatus(`Rejected Deposit #${id}`, 'warn');
       await loadAllData();
     }
+    async function rejectWithdrawal(id){
+      const {error} = await sb.from('withdrawals').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
+      if(error) return setStatus(error.message, 'err');
+      setStatus(`Withdrawal #${id} REJECTED`, 'warn');
+      await loadAllData();
+    }
     async function markPaid(id){
       const {error} = await sb.from('withdrawals').update({status: 'PAID', reviewed_at: new Date().toISOString()}).eq('id', id);
       if(error) return setStatus(error.message, 'err');
@@ -1367,7 +1373,7 @@
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const orderedWds = [...state.withdrawals].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
-      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${w.wallet_address||'-'}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<div class="flex flex-wrap gap-1.5"><button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button><button data-rj-wd="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button></div>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
@@ -1488,7 +1494,7 @@
       if(e.target.dataset.apDep)approveDeposit(e.target.dataset.apDep);
       if(e.target.dataset.rjDep)rejectDeposit(e.target.dataset.rjDep);
     });
-    document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);});
+    document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);if(e.target.dataset.rjWd)rejectWithdrawal(e.target.dataset.rjWd);});
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
     document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
