@@ -605,6 +605,9 @@
       const pkgs = state.userPackages
         .filter(x => x.user_id === userId)
         .sort((a,b) => {
+          const ca = getCap2x(a);
+          const cb = getCap2x(b);
+          if(ca !== cb) return ca - cb;
           const ta = new Date(a.created_at || 0).getTime() || 0;
           const tb = new Date(b.created_at || 0).getTime() || 0;
           if(ta !== tb) return ta - tb;
@@ -888,7 +891,13 @@
       const earns = state.earnings.filter(e => e.user_id === state.profile.id).reduce((s,e) => s + Number(e.amount||0), 0);
       const wds = state.withdrawals.filter(w => w.user_id === state.profile.id && w.status !== 'REJECTED').reduce((s,w) => s + Number(w.amount||0), 0);
       const main = Math.max(0, earns - wds);
-      if(!amt || amt <= 0 || amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
+      const myPkgs = state.userPackages.filter(p => p.user_id === state.profile.id);
+      const totalCap2x = myPkgs.reduce((s,p) => s + getCap2x(p), 0);
+      const capLeft = Math.max(0, totalCap2x - earns);
+      const maxWithdrawable = Math.min(main, capLeft);
+      if(!amt || amt <= 0) return setStatus('Enter a valid withdrawal amount.', 'warn');
+      if(amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
+      if(totalCap2x > 0 && amt > maxWithdrawable) return setStatus(`2× Cap limit: max withdrawable is $${maxWithdrawable.toFixed(2)} (Remaining cap: $${capLeft.toFixed(2)}).`, 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
       const {error} = await sb.from('withdrawals').insert({
         user_id: state.profile.id, amount: amt, fee, net_amount: amt - fee,
@@ -1093,9 +1102,12 @@
       const totalEarned = trading + ib + bonus;
 
       const availMainNow = Math.max(0, totalEarned - wd);
+      const myPkgsCap = state.userPackages.filter(p => p.user_id === uid).reduce((s,p) => s + getCap2x(p), 0);
+      const capLeftNow = Math.max(0, myPkgsCap - totalEarned);
+      const maxWdNow = myPkgsCap > 0 ? Math.min(availMainNow, capLeftNow) : availMainNow;
       const feePctNow = Number(state.settings.withdrawal_fee_pct || 2);
       const wdAvailEl = document.getElementById('wdAvailMain');
-      if (wdAvailEl) wdAvailEl.textContent = '$' + availMainNow.toFixed(2);
+      if (wdAvailEl) wdAvailEl.textContent = '$' + maxWdNow.toFixed(2);
       const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
       if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
       const wdAmtInput = document.getElementById('wdAmount');
@@ -1117,7 +1129,7 @@
       document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
 
       const myP = state.userPackages.filter(p => p.user_id === uid);
-      const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE');
+      const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE' && p.status !== 'BLOCKED');
       const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
       const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
       const actDep = activePkgs.reduce((s,p) => s + getPrincipal(p), 0);
