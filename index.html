@@ -591,30 +591,17 @@
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const _inflightKeys = new Set();
-    async function guardAsync(key, btn, label, fn) {
-      if (_inflightKeys.has(key)) return;
-      _inflightKeys.add(key);
-      const prevHtml = btn ? btn.innerHTML : '';
-      const prevDisabled = btn ? btn.disabled : false;
-      if (btn) {
-        btn.disabled = true;
-        btn.dataset.busy = '1';
-        btn.classList.add('btn-locked');
-        if (label) btn.textContent = label;
-      }
-      try {
-        return await fn();
-      } finally {
+    const _runningKeys = new Set();
+    async function runOnce(key, btn, fn) {
+      if (_runningKeys.has(key)) return;
+      _runningKeys.add(key);
+      if (btn) { btn.disabled = true; btn.dataset.busy = '1'; btn.classList.add('btn-locked'); }
+      try { return await fn(); }
+      finally {
         setTimeout(() => {
-          _inflightKeys.delete(key);
-          if (btn) {
-            btn.disabled = prevDisabled;
-            delete btn.dataset.busy;
-            btn.classList.remove('btn-locked');
-            btn.innerHTML = prevHtml;
-          }
-        }, 350);
+          _runningKeys.delete(key);
+          if (btn) { btn.disabled = false; delete btn.dataset.busy; btn.classList.remove('btn-locked'); }
+        }, 400);
       }
     }
 
@@ -898,7 +885,6 @@
     }
 
     async function handleLogin(e){
-      return guardAsync('login', e.target?.querySelector('button[type="submit"]'), 'Signing in...', async () => {
       return runGuardedAction('auth-login', async () => {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -915,11 +901,8 @@
       await loadAllData(true);
     
       }, { btn: e.target?.querySelector('button[type="submit"]'), label: 'Signing in...', cooldownMs: 1200 });
-    
-      });
     }
     async function handleRegister(e){
-      return guardAsync('register', e.target?.querySelector('button[type="submit"]'), 'Creating...', async () => {
       return runGuardedAction('auth-register', async () => {
       e.preventDefault();
       const full_name = document.getElementById('regName').value.trim();
@@ -943,8 +926,6 @@
       await loadAllData(true);
     
       }, { btn: e.target?.querySelector('button[type="submit"]'), label: 'Creating...', cooldownMs: 1200 });
-    
-      });
     }
     function logout(){
       localStorage.removeItem('aurex_session_uid');
@@ -1012,7 +993,6 @@
 
     // ---- USER ACTIONS ----
     async function buyPackage(pkgId, btnEl=null){
-      return guardAsync('buy-' + pkgId, btnEl, 'Submitting...', async () => {
       return runGuardedAction('buy-pkg-' + pkgId, async () => {
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
       if(!pkg) return;
@@ -1032,11 +1012,8 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Submitting...', cooldownMs: 1200 });
-    
-      });
     }
     async function requestWithdrawal(){
-      return guardAsync('wd', document.getElementById('btnWithdraw'), 'Submitting...', async () => {
       return runGuardedAction('req-wd', async () => {
       const amt = parseFloat(document.getElementById('wdAmount').value);
       const pass = document.getElementById('wdPass').value;
@@ -1063,11 +1040,8 @@
       await loadAllData();
     
       }, { btn: document.getElementById('btnWithdraw'), label: 'Submitting...', cooldownMs: 1200 });
-    
-      });
     }
     async function submitProfileEdit(){
-      return guardAsync('prof', document.getElementById('btnSaveProfile'), 'Saving...', async () => {
       return runGuardedAction('save-prof', async () => {
       const name = document.getElementById('pName').value.trim() || state.profile.full_name;
       const addr = document.getElementById('pAddr').value.trim() || state.profile.wallet_address;
@@ -1083,13 +1057,10 @@
       await loadAllData();
     
       }, { btn: document.getElementById('btnSaveProfile'), label: 'Saving...', cooldownMs: 1200 });
-    
-      });
     }
 
     // ---- ADMIN ACTIONS ----
     async function approveDeposit(id, btnEl=null){
-      return guardAsync('ap-dep-' + id, btnEl, 'Approving...', async () => {
       return runGuardedAction('ap-dep-' + id, async () => {
       const d = state.deposits.find(x => String(x.id) === String(id));
       if(!d || d.status !== 'PENDING') return;
@@ -1111,11 +1082,8 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Approving...', cooldownMs: 1200 });
-    
-      });
     }
     async function rejectDeposit(id, btnEl=null){
-      return guardAsync('rj-dep-' + id, btnEl, 'Rejecting...', async () => {
       return runGuardedAction('rj-dep-' + id, async () => {
       const {error} = await sb.from('deposits').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
       if(error) return setStatus(error.message, 'err');
@@ -1123,11 +1091,8 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Rejecting...', cooldownMs: 1200 });
-    
-      });
     }
     async function rejectWithdrawal(id, btnEl=null){
-      return guardAsync('rj-wd-' + id, btnEl, 'Rejecting...', async () => {
       return runGuardedAction('rj-wd-' + id, async () => {
       const {error} = await sb.from('withdrawals').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
       if(error) return setStatus(error.message, 'err');
@@ -1135,11 +1100,8 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Rejecting...', cooldownMs: 1200 });
-    
-      });
     }
     async function markPaid(id, btnEl=null){
-      return guardAsync('paid-wd-' + id, btnEl, 'Paying...', async () => {
       return runGuardedAction('paid-wd-' + id, async () => {
       const {error} = await sb.from('withdrawals').update({status: 'PAID', reviewed_at: new Date().toISOString()}).eq('id', id);
       if(error) return setStatus(error.message, 'err');
@@ -1147,11 +1109,8 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Paying...', cooldownMs: 1200 });
-    
-      });
     }
     async function approveProf(id, btnEl=null){
-      return guardAsync('ap-prof-' + id, btnEl, 'Approving...', async () => {
       return runGuardedAction('ap-prof-' + id, async () => {
       const r = state.profileRequests.find(x => String(x.id) === String(id));
       if(!r) return;
@@ -1163,22 +1122,16 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Approving...', cooldownMs: 1200 });
-    
-      });
     }
     async function rejectProf(id, btnEl=null){
-      return guardAsync('rj-prof-' + id, btnEl, 'Rejecting...', async () => {
       return runGuardedAction('rj-prof-' + id, async () => {
       await sb.from('profile_edit_requests').update({status: 'REJECTED', reviewed_at: new Date().toISOString()}).eq('id', id);
       setStatus(`Profile #${id} rejected`, 'warn');
       await loadAllData();
     
       }, { btn: btnEl, label: 'Rejecting...', cooldownMs: 1200 });
-    
-      });
     }
     async function togglePkg(id, btnEl=null){
-      return guardAsync('blk-pkg-' + id, btnEl, 'Updating...', async () => {
       return runGuardedAction('blk-pkg-' + id, async () => {
       const p = state.userPackages.find(x => String(x.id) === String(id));
       if(!p || p.status === 'EXPIRED') return;
@@ -1188,14 +1141,12 @@
       await loadAllData();
     
       }, { btn: btnEl, label: 'Updating...', cooldownMs: 1200 });
-    
-      });
     }
 
     let isRunningPayout = false;
 
     async function runPayout(){
-      return guardAsync('payout', document.getElementById('btnRunPayout'), 'Running...', async () => {
+      return runOnce('payout', document.getElementById('btnRunPayout'), async () => {
       return runGuardedAction('run-payout', async () => {
       if(isRunningPayout) return;
       if(!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
