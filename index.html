@@ -589,29 +589,6 @@
     const SUPABASE_URL = 'https://zmddebfagxmpyhzbysoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    function getTabSessionUid(){
-      try {
-        const sUid = sessionStorage.getItem('aurex_tab_session_uid');
-        if(sUid) return sUid;
-        const lUid = localStorage.getItem('aurex_session_uid');
-        if(lUid){
-          sessionStorage.setItem('aurex_tab_session_uid', lUid);
-          return lUid;
-        }
-      } catch(_){}
-      return '';
-    }
-    function setTabSessionUid(uid){
-      try {
-        if(uid){
-          sessionStorage.setItem('aurex_tab_session_uid', uid);
-          localStorage.setItem('aurex_session_uid', uid);
-        } else {
-          sessionStorage.removeItem('aurex_tab_session_uid');
-        }
-      } catch(_){}
-    }
-
     const state = {
       profile: null, isAdmin: false, allUsers: [],
       settings: {
@@ -860,7 +837,7 @@
         document.getElementById('authMsg').textContent = 'Invalid credentials.';
         return;
       }
-      setTabSessionUid(data.id);
+      localStorage.setItem('aurex_session_uid', data.id);
       document.getElementById('authMsg').textContent = '';
       document.getElementById('authScreen').classList.add('hidden');
       await loadAllData(true);
@@ -882,17 +859,13 @@
         referral_code: genRef(), sponsor_id, wallet_network: 'USDT (TRC20)'
       }).select().single();
       if(error){ document.getElementById('authMsg').textContent = error.message; return; }
-      setTabSessionUid(data.id);
+      localStorage.setItem('aurex_session_uid', data.id);
       document.getElementById('authMsg').textContent = '';
       document.getElementById('authScreen').classList.add('hidden');
       await loadAllData(true);
     }
     function logout(){
-      const curTabUid = getTabSessionUid();
-      try { sessionStorage.removeItem('aurex_tab_session_uid'); } catch(_){}
-      if(curTabUid && localStorage.getItem('aurex_session_uid') === curTabUid){
-        localStorage.removeItem('aurex_session_uid');
-      }
+      localStorage.removeItem('aurex_session_uid');
       localStorage.removeItem('aurex_user_id');
       localStorage.removeItem('aurex_admin_id');
       state.profile = null; state.isAdmin = false;
@@ -901,7 +874,7 @@
     }
 
     async function loadAllData(switchTab=false){
-      const uid = getTabSessionUid();
+      const uid = localStorage.getItem('aurex_session_uid');
       if(!uid){ document.getElementById('authScreen').classList.remove('hidden'); return; }
       const [{data:users},{data:sRows},{data:pkgs},{data:upkgs},{data:deps},{data:wds},{data:earns},{data:pReqs},{data:pRuns}] = await Promise.all([
         sb.from('users').select('*'),
@@ -1077,10 +1050,18 @@
       await loadAllData();
     }
 
+    let payoutInFlight = false;
     async function runPayout(){
+      if(payoutInFlight) return setStatus('Payout already in progress...', 'warn');
       if(!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
       const d = document.getElementById('payoutDate').value || new Date().toISOString().slice(0,10);
       if(state.payoutRuns.some(r => r.run_date === d)) return setStatus(`Same-day lock: ${d} already run.`, 'warn');
+      payoutInFlight = true;
+      const runBtn = document.getElementById('btnRunPayout');
+      if(runBtn){ runBtn.disabled = true; runBtn.classList.add('opacity-60','cursor-not-allowed'); }
+      try {
+        const {data:existingRun} = await sb.from('payout_runs').select('id').eq('run_date', d).maybeSingle();
+        if(existingRun){ setStatus(`Same-day lock: ${d} already run.`, 'warn'); return; }
 
       const defaultRoi = Number(state.settings.roi_pct || 0.5) / 100;
       const l1Rate = Number(state.settings.ib_l1_pct || 0.2) / 100;
@@ -1184,6 +1165,10 @@
 
       setStatus(`Payout ${d} complete ($${totalPaid.toFixed(2)} across ${ledgerRows.length} entries).`);
       await loadAllData();
+      } finally {
+        payoutInFlight = false;
+        if(runBtn){ runBtn.disabled = false; runBtn.classList.remove('opacity-60','cursor-not-allowed'); }
+      }
     }
 
     function renderUser(){
@@ -1594,15 +1579,7 @@
       setStatus(`Exported ${rows.length} expired package(s).`);
     });
 
-
-    window.addEventListener('storage', (e) => {
-      if(e.key === 'aurex_session_uid' && !sessionStorage.getItem('aurex_tab_session_uid') && e.newValue){
-        sessionStorage.setItem('aurex_tab_session_uid', e.newValue);
-        loadAllData(true);
-      }
-    });
     loadAllData(true);
-
   </script>
 </body>
 </html>
