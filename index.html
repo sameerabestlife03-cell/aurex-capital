@@ -641,6 +641,18 @@
       if(wf) return wf.earned;
       return Math.min(getCap2x(p), getEarned(p));
     }
+    function isWeekendDate(dateStr){
+      const s = String(dateStr || '').slice(0, 10);
+      const parts = s.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+      const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      const day = d.getUTCDay();
+      return day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
+    }
+    function isEffectiveWorkingDay(dateStr){
+      const d = dateStr || document.getElementById('payoutDate')?.value || new Date().toISOString().slice(0, 10);
+      return Boolean(state.settings.is_working_day) && !isWeekendDate(d);
+    }
     function getEffectivePkgStatus(p){
       if(!p) return 'UNKNOWN';
       if(p.status === 'BLOCKED') return 'BLOCKED';
@@ -1053,8 +1065,9 @@
     let payoutInFlight = false;
     async function runPayout(){
       if(payoutInFlight) return setStatus('Payout already in progress...', 'warn');
-      if(!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
       const d = document.getElementById('payoutDate').value || new Date().toISOString().slice(0,10);
+      if(isWeekendDate(d)) return setStatus(`Weekend lock: ${d} is Saturday/Sunday (NO payout).`, 'warn');
+      if(!state.settings.is_working_day) return setStatus('Working Day is OFF.', 'warn');
       if(state.payoutRuns.some(r => r.run_date === d)) return setStatus(`Same-day lock: ${d} already run.`, 'warn');
       payoutInFlight = true;
       const runBtn = document.getElementById('btnRunPayout');
@@ -1063,108 +1076,112 @@
         const {data:existingRun} = await sb.from('payout_runs').select('id').eq('run_date', d).maybeSingle();
         if(existingRun){ setStatus(`Same-day lock: ${d} already run.`, 'warn'); return; }
 
-      const defaultRoi = Number(state.settings.roi_pct || 0.5) / 100;
-      const l1Rate = Number(state.settings.ib_l1_pct || 0.2) / 100;
-      const l2Rate = Number(state.settings.ib_l2_pct || 0.1) / 100;
+        const defaultRoi = Number(state.settings.roi_pct || 0.5) / 100;
+        const l1Rate = Number(state.settings.ib_l1_pct || 0.2) / 100;
+        const l2Rate = Number(state.settings.ib_l2_pct || 0.1) / 100;
 
-      const userCapMap = {};
-      const userEarnedMap = {};
-      for(const p of state.userPackages){
-        userCapMap[p.user_id] = (userCapMap[p.user_id] || 0) + getCap2x(p);
-      }
-      for(const e of state.earnings){
-        userEarnedMap[e.user_id] = (userEarnedMap[e.user_id] || 0) + Number(e.amount || 0);
-      }
+        const userCapMap = {};
+        const userEarnedMap = {};
+        for(const p of state.userPackages){
+          userCapMap[p.user_id] = (userCapMap[p.user_id] || 0) + getCap2x(p);
+        }
+        for(const e of state.earnings){
+          userEarnedMap[e.user_id] = (userEarnedMap[e.user_id] || 0) + Number(e.amount || 0);
+        }
 
-      const ledgerRows = [];
-      let totalPaid = 0;
+        const trulyActivePkgs = state.userPackages.filter(x => getEffectivePkgStatus(x) === 'ACTIVE');
 
-      for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
-        const principal = getPrincipal(p);
-        const rawRoi = principal * defaultRoi;
-        if(rawRoi <= 0) continue;
+        const ledgerRows = [];
+        let totalPaid = 0;
 
-        const uid = p.user_id;
-        const capLeft = Math.max(0, (userCapMap[uid] || 0) - (userEarnedMap[uid] || 0));
-        const cred = Math.min(rawRoi, capLeft);
-        if(cred <= 0) continue;
+        for(const p of trulyActivePkgs){
+          const principal = getPrincipal(p);
+          const rawRoi = principal * defaultRoi;
+          if(rawRoi <= 0) continue;
 
-        userEarnedMap[uid] = (userEarnedMap[uid] || 0) + cred;
-        totalPaid += cred;
-        ledgerRows.push({
-          user_id: uid, source: 'TRADING', source_type: 'TRADING', rate_label: `${(defaultRoi*100).toFixed(2)}%`,
-          amount: cred, amount_usd: cred, note: `Daily ROI (${d})`, payout_date: d
-        });
-      }
+          const uid = p.user_id;
+          const capLeft = Math.max(0, (userCapMap[uid] || 0) - (userEarnedMap[uid] || 0));
+          const cred = Math.min(rawRoi, capLeft);
+          if(cred <= 0) continue;
 
-      const activeByUser = {};
-      for(const p of state.userPackages.filter(x => x.status === 'ACTIVE')){
-        activeByUser[p.user_id] = (activeByUser[p.user_id] || 0) + getPrincipal(p);
-      }
-      for(const [downUserId, downPrincipal] of Object.entries(activeByUser)){
-        const owner = state.allUsers.find(u => u.id === downUserId);
-        if(!owner?.sponsor_id) continue;
+          userEarnedMap[uid] = (userEarnedMap[uid] || 0) + cred;
+          totalPaid += cred;
+          ledgerRows.push({
+            user_id: uid, user_package_id: p.id, source: 'TRADING', source_type: 'TRADING',
+            rate_label: `${(defaultRoi*100).toFixed(2)}%`, amount: cred, amount_usd: cred,
+            note: `Daily ROI (${d})`, payout_date: d
+          });
+        }
 
-        const l1Id = owner.sponsor_id;
-        if(l1Rate > 0){
-          const rawL1 = downPrincipal * l1Rate;
-          const capLeft1 = Math.max(0, (userCapMap[l1Id] || 0) - (userEarnedMap[l1Id] || 0));
-          const cred1 = Math.min(rawL1, capLeft1);
-          if(cred1 > 0){
-            userEarnedMap[l1Id] = (userEarnedMap[l1Id] || 0) + cred1;
-            totalPaid += cred1;
-            ledgerRows.push({
-              user_id: l1Id, source: 'IB_L1', source_type: 'IB_L1', rate_label: `${(l1Rate*100).toFixed(2)}%`,
-              amount: cred1, amount_usd: cred1, note: `L1 IB from ${owner.email} (${d})`, payout_date: d
-            });
+        const activeByUser = {};
+        for(const p of trulyActivePkgs){
+          activeByUser[p.user_id] = (activeByUser[p.user_id] || 0) + getPrincipal(p);
+        }
+        for(const [downUserId, downPrincipal] of Object.entries(activeByUser)){
+          const owner = state.allUsers.find(u => u.id === downUserId);
+          if(!owner?.sponsor_id) continue;
+
+          const l1Id = owner.sponsor_id;
+          if(l1Rate > 0){
+            const rawL1 = downPrincipal * l1Rate;
+            const capLeft1 = Math.max(0, (userCapMap[l1Id] || 0) - (userEarnedMap[l1Id] || 0));
+            const cred1 = Math.min(rawL1, capLeft1);
+            if(cred1 > 0){
+              userEarnedMap[l1Id] = (userEarnedMap[l1Id] || 0) + cred1;
+              totalPaid += cred1;
+              ledgerRows.push({
+                user_id: l1Id, source: 'IB_L1', source_type: 'IB_L1',
+                rate_label: `${(l1Rate*100).toFixed(2)}%`, amount: cred1, amount_usd: cred1,
+                note: `L1 IB from ${owner.email} (${d})`, payout_date: d
+              });
+            }
+          }
+
+          const l1User = state.allUsers.find(u => u.id === l1Id);
+          if(l1User?.sponsor_id && l2Rate > 0){
+            const l2Id = l1User.sponsor_id;
+            const rawL2 = downPrincipal * l2Rate;
+            const capLeft2 = Math.max(0, (userCapMap[l2Id] || 0) - (userEarnedMap[l2Id] || 0));
+            const cred2 = Math.min(rawL2, capLeft2);
+            if(cred2 > 0){
+              userEarnedMap[l2Id] = (userEarnedMap[l2Id] || 0) + cred2;
+              totalPaid += cred2;
+              ledgerRows.push({
+                user_id: l2Id, source: 'IB_L2', source_type: 'IB_L2',
+                rate_label: `${(l2Rate*100).toFixed(2)}%`, amount: cred2, amount_usd: cred2,
+                note: `L2 IB from ${owner.email} (${d})`, payout_date: d
+              });
+            }
           }
         }
 
-        const l1User = state.allUsers.find(u => u.id === l1Id);
-        if(l1User?.sponsor_id && l2Rate > 0){
-          const l2Id = l1User.sponsor_id;
-          const rawL2 = downPrincipal * l2Rate;
-          const capLeft2 = Math.max(0, (userCapMap[l2Id] || 0) - (userEarnedMap[l2Id] || 0));
-          const cred2 = Math.min(rawL2, capLeft2);
-          if(cred2 > 0){
-            userEarnedMap[l2Id] = (userEarnedMap[l2Id] || 0) + cred2;
-            totalPaid += cred2;
-            ledgerRows.push({
-              user_id: l2Id, source: 'IB_L2', source_type: 'IB_L2', rate_label: `${(l2Rate*100).toFixed(2)}%`,
-              amount: cred2, amount_usd: cred2, note: `L2 IB from ${owner.email} (${d})`, payout_date: d
-            });
+        if(ledgerRows.length){
+          const {error: lErr} = await sb.from('earnings_ledger').insert(ledgerRows);
+          if(lErr) return setStatus('Payout ledger failed: ' + lErr.message, 'err');
+        }
+
+        const userAddedMap = {};
+        for(const r of ledgerRows){
+          userAddedMap[r.user_id] = (userAddedMap[r.user_id] || 0) + Number(r.amount || 0);
+        }
+        for(const [uid, added] of Object.entries(userAddedMap)){
+          await applyEarningsAndExpirePackages(uid, added);
+        }
+        for(const [uid, earnedSum] of Object.entries(userEarnedMap)){
+          const userPkgs = state.userPackages.filter(p => p.user_id === uid && p.status === 'ACTIVE');
+          const totalCap = userPkgs.reduce((s, p) => s + getCap2x(p), 0);
+          if(userPkgs.length && earnedSum >= totalCap - 1e-9){
+            for(const p of userPkgs){
+              await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
+            }
           }
         }
-      }
 
-      if(ledgerRows.length){
-        const {error: lErr} = await sb.from('earnings_ledger').insert(ledgerRows);
-        if(lErr) return setStatus('Payout ledger failed: ' + lErr.message, 'err');
-      }
+        const {error: rErr} = await sb.from('payout_runs').insert({run_date: d, total_paid: totalPaid});
+        if(rErr) return setStatus('Payout run log failed: ' + rErr.message, 'err');
 
-      // Sync package earned_amount & auto-expire packages that hit 2x cap
-      const userAddedMap = {};
-      for(const r of ledgerRows){
-        userAddedMap[r.user_id] = (userAddedMap[r.user_id] || 0) + Number(r.amount || 0);
-      }
-      for(const [uid, added] of Object.entries(userAddedMap)){
-        await applyEarningsAndExpirePackages(uid, added);
-      }
-      for(const [uid, earnedSum] of Object.entries(userEarnedMap)){
-        const userPkgs = state.userPackages.filter(p => p.user_id === uid && p.status === 'ACTIVE');
-        const totalCap = userPkgs.reduce((s, p) => s + getCap2x(p), 0);
-        if(userPkgs.length && earnedSum >= totalCap - 1e-9){
-          for(const p of userPkgs){
-            await sb.from('user_packages').update({ status: 'EXPIRED' }).eq('id', p.id);
-          }
-        }
-      }
-
-      const {error: rErr} = await sb.from('payout_runs').insert({run_date: d, total_paid: totalPaid});
-      if(rErr) return setStatus('Payout run log failed: ' + rErr.message, 'err');
-
-      setStatus(`Payout ${d} complete ($${totalPaid.toFixed(2)} across ${ledgerRows.length} entries).`);
-      await loadAllData();
+        setStatus(`Payout ${d} complete ($${totalPaid.toFixed(2)} across ${ledgerRows.length} entries).`);
+        await loadAllData();
       } finally {
         payoutInFlight = false;
         if(runBtn){ runBtn.disabled = false; runBtn.classList.remove('opacity-60','cursor-not-allowed'); }
@@ -1219,7 +1236,7 @@
       document.getElementById('cRoi').textContent = Number(state.settings.roi_pct||0.5).toFixed(1) + '%';
       document.getElementById('cIbRate').textContent = Number(state.settings.ib_l1_pct||0.2).toFixed(1) + '%';
       document.getElementById('cIb2Rate').textContent = Number(state.settings.ib_l2_pct||0.1).toFixed(1) + '%';
-      document.getElementById('cWorkBadge').textContent = state.settings.is_working_day ? 'Working Day: ACTIVE' : 'Working Day: OFF';
+      const todayStr = new Date().toISOString().slice(0,10); document.getElementById('cWorkBadge').textContent = isEffectiveWorkingDay(todayStr) ? 'Working Day: ACTIVE' : 'Working Day: OFF (Weekend)';
 
       const myP = state.userPackages.filter(p => p.user_id === uid);
       const activePkgs = myP.filter(p => getEffectivePkgStatus(p) === 'ACTIVE' && p.status !== 'BLOCKED');
@@ -1373,7 +1390,7 @@
       document.getElementById('aPDep').textContent = state.deposits.filter(d => d.status === 'PENDING').length;
       document.getElementById('aPWd').textContent = state.withdrawals.filter(w => w.status === 'PENDING').length;
       document.getElementById('aPProf').textContent = pendProf;
-      document.getElementById('aWork').textContent = state.settings.is_working_day ? 'YES' : 'NO';
+      const selPayoutDate = document.getElementById('payoutDate')?.value || new Date().toISOString().slice(0,10); document.getElementById('aWork').textContent = isEffectiveWorkingDay(selPayoutDate) ? 'YES' : 'NO';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
       const orderedDeps = [...state.deposits].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
@@ -1484,6 +1501,7 @@
     document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
     document.getElementById('earnFilter').addEventListener('change',()=>{if(!state.isAdmin)renderUser();});
 
+    document.getElementById('payoutDate')?.addEventListener('change', () => { if (state.isAdmin) renderAdmin(); });
     document.getElementById('btnRunPayout').addEventListener('click',runPayout);
     document.getElementById('receiptModalClose').addEventListener('click', closeReceiptModal);
     document.getElementById('receiptModal').addEventListener('click', e => { if(e.target.id === 'receiptModal') closeReceiptModal(); });
