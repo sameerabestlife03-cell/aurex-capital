@@ -168,17 +168,6 @@
         </div>
       </div>
 
-      <div id="uExpiryAlert" class="hidden bg-amber-500/10 border border-amber-400/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3">
-          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 shrink-0">EXPIRED</span>
-          <div>
-            <p id="uExpiryAlertTitle" class="text-sm font-bold text-amber-200">Package Expired Notice</p>
-            <p id="uExpiryAlertText" class="text-xs text-slate-300 mt-0.5"></p>
-          </div>
-        </div>
-        <button id="btnViewExpiredPkgs" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition shrink-0">Renew / Buy Package</button>
-      </div>
-
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <h3 class="text-sm font-bold text-white uppercase tracking-wide">Unified 2× Lifetime Cap Progress</h3>
@@ -946,7 +935,7 @@
       if(!pkg) return;
       const amt = Number(pkg.min_usd ?? pkg.min_amount ?? 50);
       const tx = (document.getElementById('depTxId').value || '').trim() || ('TX-' + Math.floor(100000 + Math.random()*900000));
-      const hasPkg = state.userPackages.some(p => p.user_id === state.profile.id && p.status === 'ACTIVE');
+      const hasPkg = state.userPackages.some(p => p.user_id === state.profile.id) || state.deposits.some(d => d.user_id === state.profile.id && d.status === 'APPROVED');
       const regFee = hasPkg ? 0 : Number(state.settings.registration_fee || 0);
       const {error} = await sb.from('deposits').insert({
         user_id: state.profile.id, package_id: pkg.id, amount: amt,
@@ -1264,18 +1253,6 @@
       const dashWdSum = document.getElementById('uDashWdSummary');
       if(dashWdSum) dashWdSum.textContent = `Available Main Wallet: $${Math.max(0, totalEarned - wd).toFixed(2)}`;
 
-      const expAlert = document.getElementById('uExpiryAlert');
-      if(expAlert){
-        if(expiredPkgs.length > 0){
-          const expTotal = expiredPkgs.reduce((s,p) => s + getPrincipal(p), 0);
-          document.getElementById('uExpiryAlertTitle').textContent = `${expiredPkgs.length} Package(s) Expired (2× Cap Reached)`;
-          document.getElementById('uExpiryAlertText').textContent = `Total expired principal: $${expTotal.toFixed(2)}. Expired packages no longer earn daily ROI — purchase a new package to continue earning.`;
-          expAlert.classList.remove('hidden');
-        } else {
-          expAlert.classList.add('hidden');
-        }
-      }
-
       const filteredPkgs = myP.filter(p => state.uPkgFilter === 'ALL' || getEffectivePkgStatus(p) === state.uPkgFilter);
       const uPkgBody = document.getElementById('uPkgBody');
       if(uPkgBody){
@@ -1286,9 +1263,7 @@
           const earnedP = getPkgEarnedForDisplay(p);
           const pctP = capP > 0 ? Math.min(100, (earnedP / capP) * 100) : 0;
           const st = getEffectivePkgStatus(p);
-          const actionBtn = st === 'EXPIRED'
-            ? `<button type="button" data-goto-pkg="1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Renew</button>`
-            : `<span class="text-xs text-slate-500">-</span>`;
+          const actionBtn = `<span class="text-xs text-slate-500">-</span>`;
           return `<tr>
             <td class="px-4 py-2.5 font-semibold text-slate-300">${i+1}</td>
             <td class="px-4 py-2.5 font-medium text-white">${pkg?.name || 'Package'}</td>
@@ -1313,7 +1288,8 @@
       document.getElementById('uDepositAddr').textContent = state.settings.deposit_address;
       document.getElementById('uDepositNet').textContent = net;
       document.getElementById('portalBadge').textContent = `Binance ${net}`;
-      document.getElementById('regFeeNotice').textContent = myP.some(p => p.status === 'ACTIVE') ? '1st Package Approved: Reg Fee $0.00' : `1st-Pkg Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
+      const hasPriorPkg = myP.length > 0 || state.deposits.some(d => d.user_id === uid && d.status === 'APPROVED');
+      document.getElementById('regFeeNotice').textContent = hasPriorPkg ? '1st Deposit Completed: Reg Fee $0.00' : `1st-Deposit Reg Fee: $${Number(state.settings.registration_fee||10).toFixed(2)}`;
 
       const sortedPkgs = [...state.packages].sort((a,b) => Number(a.min_usd??a.min_amount??50) - Number(b.min_usd??b.min_amount??50));
       document.getElementById('pkgGrid').innerHTML = sortedPkgs.length ? sortedPkgs.map(p => {
