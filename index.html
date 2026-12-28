@@ -1232,22 +1232,20 @@
       const expiredPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'EXPIRED');
       const blockedPkgs = myP.filter(p => getEffectivePkgStatus(p) === 'BLOCKED');
       const actDep = activePkgs.reduce((s,p) => s + getPrincipal(p), 0);
-      const activeCap = activePkgs.reduce((s,p) => s + getCap2x(p), 0);
-      const overCap = Math.max(0, totalEarned - activeCap);
-      const rem = Math.max(0, activeCap - totalEarned);
-      const remPct = activeCap > 0 ? (rem / activeCap) * 100 : 0;
-      const usedPct = activeCap > 0 ? Math.min(100, (totalEarned / activeCap) * 100) : 0;
+      const cap = myP.reduce((s,p) => s + getCap2x(p), 0);
+      const overCap = Math.max(0, totalEarned - cap);
+      const rem = Math.max(0, cap - totalEarned);
+      const remPct = cap > 0 ? (rem / cap) * 100 : 0;
+      const usedPct = cap > 0 ? Math.min(100, (totalEarned / cap) * 100) : 0;
 
       document.getElementById('bannerTitle').textContent = state.settings.banner_title || 'Milestone Motivation';
       document.getElementById('bannerText').textContent = state.settings.banner_text || '';
       document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
-      document.getElementById('capSummaryText').textContent = activeCap <= 0
-        ? `Earned: $${totalEarned.toFixed(2)} / $0.00 (No Active Packages)`
-        : overCap > 0
-          ? `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: 0.0% · Cap Reached)`
-          : `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
+      document.getElementById('capSummaryText').textContent = overCap > 0
+        ? `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Over Cap: +$${overCap.toFixed(2)})`
+        : `Earned: $${totalEarned.toFixed(2)} / $${cap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
       document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
       const dashPkgSum = document.getElementById('uDashPkgSummary');
