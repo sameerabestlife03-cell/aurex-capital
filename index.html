@@ -1244,20 +1244,11 @@
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
       document.getElementById('capSummaryText').textContent = activeCap <= 0
-        ? `Earned: $${totalEarned.toFixed(2)} / Active 2× Cap: $0.00 (No Active Packages)`
+        ? `Earned: $${totalEarned.toFixed(2)} / $0.00 (No Active Packages)`
         : overCap > 0
-          ? `Earned: $${totalEarned.toFixed(2)} / Active 2× Cap: $${activeCap.toFixed(2)} (Over Cap: +$${overCap.toFixed(2)})`
-          : `Earned: $${totalEarned.toFixed(2)} / Active 2× Cap: $${activeCap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
-
-      const capBarEl = document.getElementById('capBar');
-      capBarEl.className = 'h-full transition-all duration-300 ' + (
-        activeCap <= 0
-          ? 'bg-slate-700'
-          : overCap > 0
-            ? 'bg-gradient-to-r from-amber-400 to-rose-400'
-            : 'bg-gradient-to-r from-emerald-400 to-sky-400'
-      );
-      capBarEl.style.width = (activeCap <= 0 ? 0 : (overCap > 0 ? 100 : usedPct)).toFixed(1) + '%';
+          ? `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: 0.0% · Cap Reached)`
+          : `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
+      document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
 
       const dashPkgSum = document.getElementById('uDashPkgSummary');
       if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
