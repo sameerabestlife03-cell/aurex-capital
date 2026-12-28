@@ -1242,13 +1242,58 @@
       document.getElementById('bannerText').textContent = state.settings.banner_text || '';
       document.getElementById('bannerProgress').textContent = `Progress: $${actDep.toFixed(2)} / $${Number(state.settings.banner_target||1000).toFixed(2)}`;
       document.getElementById('bannerStatusTag').textContent = actDep >= Number(state.settings.banner_target||1000) ? 'Target Reached' : 'In Progress';
+      const totalCapAll = myP.reduce((s,p) => s + getCap2x(p), 0);
+      const activeRemainPctOfTotal = totalCapAll > 0 ? Math.max(0, Math.min(100, (rem / totalCapAll) * 100)) : 0;
+      const usedPctOfActive = activeCap > 0 ? Math.min(100, (totalEarned / activeCap) * 100) : 0;
+
       document.getElementById('activeDepText').textContent = `Active Deposit: $${actDep.toFixed(2)}`;
       document.getElementById('capSummaryText').textContent = activeCap <= 0
-        ? `Earned: $${totalEarned.toFixed(2)} / $0.00 (No Active Packages)`
+        ? `Earned: $${totalEarned.toFixed(2)} / Total Cap: $${totalCapAll.toFixed(2)} (Active Cap: $0.00)`
         : overCap > 0
-          ? `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: 0.0% · Cap Reached)`
-          : `Earned: $${totalEarned.toFixed(2)} / $${activeCap.toFixed(2)} (Remaining: ${remPct.toFixed(1)}%)`;
-      document.getElementById('capBar').style.width = usedPct.toFixed(1) + '%';
+          ? `Earned: $${totalEarned.toFixed(2)} / Active Cap: $${activeCap.toFixed(2)} (Total Cap: $${totalCapAll.toFixed(2)} · Cap Reached)`
+          : `Earned: $${totalEarned.toFixed(2)} / Active Cap: $${activeCap.toFixed(2)} (Total Cap: $${totalCapAll.toFixed(2)} · Rem: ${remPct.toFixed(1)}%)`;
+
+      const capBarEl = document.getElementById('capBar');
+      const barTrack = capBarEl.parentElement;
+      if (barTrack) {
+        barTrack.className = 'relative w-full h-5 bg-slate-950 rounded-full overflow-hidden border border-slate-800';
+      }
+      capBarEl.className = 'h-full transition-all duration-300 ' + (
+        activeCap <= 0
+          ? 'bg-slate-700'
+          : overCap > 0
+            ? 'bg-gradient-to-r from-amber-400 to-rose-400'
+            : 'bg-gradient-to-r from-emerald-400 to-sky-400'
+      );
+      capBarEl.style.width = (activeCap <= 0 ? 0 : (overCap > 0 ? 100 : usedPctOfActive)).toFixed(1) + '%';
+
+      let remMarkerEl = document.getElementById('capRemainOverlay');
+      if (!remMarkerEl && barTrack) {
+        remMarkerEl = document.createElement('div');
+        remMarkerEl.id = 'capRemainOverlay';
+        remMarkerEl.className = 'absolute inset-y-0 right-0 bg-sky-300/20 border-l border-sky-300/60 transition-all duration-300 pointer-events-none';
+        barTrack.appendChild(remMarkerEl);
+      }
+      if (remMarkerEl) {
+        remMarkerEl.style.width = (activeCap > 0 && overCap === 0 ? activeRemainPctOfTotal : 0).toFixed(1) + '%';
+      }
+
+      let capMetaRow = document.getElementById('capMetaRow');
+      if (!capMetaRow && barTrack && barTrack.parentElement) {
+        capMetaRow = document.createElement('div');
+        capMetaRow.id = 'capMetaRow';
+        capMetaRow.className = 'flex flex-wrap items-center justify-between gap-2 text-xs pt-1';
+        barTrack.parentElement.appendChild(capMetaRow);
+      }
+      if (capMetaRow) {
+        if (activeCap <= 0) {
+          capMetaRow.innerHTML = `<span class="text-slate-400">Active Cap: $0.00 · Total Cap: $${totalCapAll.toFixed(2)}</span><span class="text-slate-500">Remaining: 0.0% ($0.00)</span>`;
+        } else if (overCap > 0) {
+          capMetaRow.innerHTML = `<span class="text-amber-300 font-semibold">Active Cap Reached (Over by $${overCap.toFixed(2)}) · Total Cap: $${totalCapAll.toFixed(2)}</span><span class="text-rose-300 font-semibold">Remaining: 0.0% ($0.00)</span>`;
+        } else {
+          capMetaRow.innerHTML = `<span class="text-emerald-300 font-semibold">Active Cap: $${activeCap.toFixed(2)} · Total Cap: $${totalCapAll.toFixed(2)}</span><span class="text-sky-300 font-semibold">Remaining: ${remPct.toFixed(1)}% ($${rem.toFixed(2)})</span>`;
+        }
+      }
 
       const dashPkgSum = document.getElementById('uDashPkgSummary');
       if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
