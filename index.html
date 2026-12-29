@@ -419,6 +419,11 @@
           <p id="aWork" class="text-2xl font-extrabold text-emerald-400 mt-2">YES</p>
           <p class="text-xs text-slate-500 mt-1.5">ROI payout status</p>
         </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 min-w-0">
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Total Paid Withdrawals</p>
+          <p id="aTotalWd" class="text-2xl font-extrabold text-emerald-400 mt-2 truncate">$0.00</p>
+          <p id="aTotalWdSub" class="text-xs text-slate-400 mt-1.5">Pending $0.00 | Fee $0.00</p>
+        </div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <h3 class="text-base font-bold text-white">Working-Day Payout Runner (ROI + L1 IB + L2 IB)</h3>
@@ -1459,6 +1464,15 @@
       document.getElementById('aPWd').textContent = state.withdrawals.filter(w => w.status === 'PENDING').length;
       document.getElementById('aPProf').textContent = pendProf;
       const selPayoutDate = document.getElementById('payoutDate')?.value || new Date().toISOString().slice(0,10); document.getElementById('aWork').textContent = isEffectiveWorkingDay(selPayoutDate) ? 'YES' : 'NO';
+      const paidWds = state.withdrawals.filter(w => String(w.status || '').toUpperCase() === 'PAID');
+      const pendWds = state.withdrawals.filter(w => String(w.status || '').toUpperCase() === 'PENDING');
+      const paidSum = paidWds.reduce((s,w) => s + Number(w.amount || 0), 0);
+      const pendSum = pendWds.reduce((s,w) => s + Number(w.amount || 0), 0);
+      const feeSum = state.withdrawals.filter(w => String(w.status || '').toUpperCase() !== 'REJECTED').reduce((s,w) => s + Number(w.fee || 0), 0);
+      const aTotalWdEl = document.getElementById('aTotalWd');
+      const aTotalWdSubEl = document.getElementById('aTotalWdSub');
+      if (aTotalWdEl) aTotalWdEl.textContent = '$' + paidSum.toFixed(2);
+      if (aTotalWdSubEl) aTotalWdSubEl.textContent = `Pending $${pendSum.toFixed(2)} | Fee $${feeSum.toFixed(2)}`;
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
       const orderedDeps = [...state.deposits].sort((a,b) => ((a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1)) || (rowDateTs(b, ['reviewed_at','created_at']) - rowDateTs(a, ['reviewed_at','created_at'])));
