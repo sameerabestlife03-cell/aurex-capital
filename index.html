@@ -115,6 +115,7 @@
       <button type="button" data-tab="a-dep" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">2. Deposit Approvals</button>
       <button type="button" data-tab="a-wd" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">3. Withdrawal Queue</button>
       <button type="button" data-tab="a-prof" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4. Profile Edit Requests</button>
+      <button type="button" data-tab="a-kyc" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">4b. KYC Approvals</button>
       <button type="button" data-tab="a-upkg" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">5. User Packages (Block/Unblock)</button>
       <button type="button" data-tab="a-rates" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">6. Rates, Fee &amp; Manual Bonus</button>
       <button type="button" data-tab="a-banner" class="nav-item text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white">7. Banner &amp; Referrals</button>
@@ -248,6 +249,10 @@
           <h3 class="text-base font-bold text-white">Request Withdrawal (Binance)</h3>
           <span class="text-xs text-slate-400">Wallet: <strong id="wdAddrLabel" class="text-sky-300"></strong></span>
         </div>
+        <div id="kycWithdrawLockBanner" class="hidden px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <span id="kycWithdrawLockText">KYC verification is required before requesting a withdrawal.</span>
+          <button type="button" data-goto-tab="u-prof" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold hover:bg-amber-300">Complete KYC in Profile</button>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
             <p class="text-[11px] uppercase tracking-wider text-slate-400">Available Main Wallet</p>
@@ -373,6 +378,40 @@
           <span id="uProfPendingNote" class="text-xs font-semibold text-amber-300"></span>
         </div>
       </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white">KYC Identity Verification</h3>
+            <p class="text-xs text-slate-400">Required before withdrawing funds. Photos are stored privately in kyc-documents (max 5MB, JPG/PNG/WebP).</p>
+          </div>
+          <div id="kycStatusBadge"></div>
+        </div>
+        <div id="kycNoteBanner" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div><label class="text-xs text-slate-400">Phone Number</label><input id="kycPhone" type="text" placeholder="+94 7X XXX XXXX" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+          <div><label class="text-xs text-slate-400">Country</label><input id="kycCountry" type="text" placeholder="Sri Lanka" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+          <div><label class="text-xs text-slate-400">Postal Code</label><input id="kycPostal" type="text" placeholder="10100" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+          <div class="sm:col-span-2"><label class="text-xs text-slate-400">Residential Address</label><input id="kycAddress" type="text" placeholder="Street, City" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+          <div><label class="text-xs text-slate-400">NIC / Passport Number</label><input id="kycIdNumber" type="text" placeholder="ID Number" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs text-slate-400">ID Front Photo</label>
+            <input id="kycFrontFile" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+            <img id="kycFrontPreview" src="" alt="ID Front" class="hidden mt-2 max-h-36 rounded-lg border border-slate-700 object-contain bg-slate-950 p-1" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">ID Back Photo</label>
+            <input id="kycBackFile" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+            <img id="kycBackPreview" src="" alt="ID Back" class="hidden mt-2 max-h-36 rounded-lg border border-slate-700 object-contain bg-slate-950 p-1" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btnSubmitKyc" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">Submit KYC Verification</button>
+          <span id="kycSubmitMsg" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
     </section>
 
     <!-- ================= ADMIN PANELS ================= -->
@@ -450,6 +489,18 @@
     <section id="a-prof" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">Profile Edit Requests</h2>
       <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Requested Changes</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aProfBody" class="divide-y divide-slate-800/80"></tbody></table></div>
+    </section>
+
+    <section id="a-kyc" class="tab-panel hidden space-y-4">
+      <h2 class="text-2xl font-bold text-white">KYC Identity Approvals</h2>
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800">
+            <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Phone / Country</th><th class="px-4 py-3">ID No.</th><th class="px-4 py-3">Documents</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr>
+          </thead>
+          <tbody id="aKycBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="a-upkg" class="tab-panel hidden space-y-5">
@@ -607,7 +658,7 @@
         banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
       },
       packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [],
-      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', userQrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
+      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', userQrDraft: '', kycFrontDraft: null, kycBackDraft: null, uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
     };
 
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
@@ -731,6 +782,32 @@
     }
     function sortByDateDesc(list, keys){
       return [...(list || [])].sort((a,b) => rowDateTs(b, keys) - rowDateTs(a, keys));
+    }
+
+    function kycStatusLabel(u){
+      const s = String(u?.kyc_status || 'NOT_SUBMITTED').toUpperCase();
+      if(s === 'APPROVED') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">APPROVED</span>`;
+      if(s === 'PENDING') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">PENDING</span>`;
+      if(s === 'REJECTED') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">REJECTED</span>`;
+      return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">NOT_SUBMITTED</span>`;
+    }
+    async function uploadKycDocToStorage(userId, side, file){
+      if(!file) return null;
+      const allowed = ['image/jpeg','image/png','image/webp'];
+      if(!allowed.includes(file.type)) throw new Error('KYC image must be JPG, PNG, or WebP.');
+      if(file.size > 5 * 1024 * 1024) throw new Error('KYC image must be 5MB or smaller.');
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
+      const path = `${userId}/${side}_${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('kyc-documents').upload(path, file, { upsert: true, contentType: file.type });
+      if(error) throw error;
+      return path;
+    }
+    async function getKycSignedUrl(pathOrUrl){
+      if(!pathOrUrl) return '';
+      if(/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+      const { data, error } = await sb.storage.from('kyc-documents').createSignedUrl(pathOrUrl, 300);
+      if(error) return '';
+      return data?.signedUrl || '';
     }
     function getUserWalletMeta(userId, allUsers = [], profileEditRequests = []){
       const user = (allUsers || []).find((u) => String(u.id) === String(userId)) || {};
@@ -1003,6 +1080,8 @@
       await loadAllData();
     }
     async function requestWithdrawal(){
+      const kycSt = String(state.profile?.kyc_status || 'NOT_SUBMITTED').toUpperCase();
+      if (kycSt !== 'APPROVED') return setStatus(`Withdrawal blocked: KYC status is ${kycSt}. Please complete KYC in My Profile.`, 'warn');
       const amt = parseFloat(document.getElementById('wdAmount').value);
       const pass = document.getElementById('wdPass').value;
       if(state.profile.withdrawal_password_hash && state.profile.withdrawal_password_hash !== await sha256(pass)) return setStatus('Wrong withdrawal password.', 'err');
@@ -1443,6 +1522,39 @@
         if(userQrSrc){ pQrPrev.src = userQrSrc; pQrPrev.classList.remove('hidden'); }
         else { pQrPrev.classList.add('hidden'); pQrPrev.removeAttribute('src'); }
       }
+      const kycSt = String(state.profile.kyc_status || 'NOT_SUBMITTED').toUpperCase();
+      const kycApproved = kycSt === 'APPROVED';
+      const lockBanner = document.getElementById('kycWithdrawLockBanner');
+      const lockText = document.getElementById('kycWithdrawLockText');
+      const wdBtn = document.getElementById('btnWithdraw');
+      const wdAmtEl = document.getElementById('wdAmount');
+      const wdPassEl = document.getElementById('wdPass');
+      if (lockBanner) lockBanner.classList.toggle('hidden', kycApproved);
+      if (lockText) lockText.textContent = `Withdrawal blocked: KYC status is ${kycSt}. Submit your ID in My Profile to unlock withdrawals.`;
+      if (wdBtn) { wdBtn.disabled = !kycApproved; wdBtn.classList.toggle('opacity-50', !kycApproved); wdBtn.classList.toggle('cursor-not-allowed', !kycApproved); }
+      if (wdAmtEl) wdAmtEl.disabled = !kycApproved;
+      if (wdPassEl) wdPassEl.disabled = !kycApproved;
+
+      const kycBadge = document.getElementById('kycStatusBadge');
+      if (kycBadge) kycBadge.innerHTML = kycStatusLabel(state.profile);
+      const kycNoteBanner = document.getElementById('kycNoteBanner');
+      if (kycNoteBanner) {
+        if (state.profile.kyc_note) { kycNoteBanner.textContent = 'Admin Note: ' + state.profile.kyc_note; kycNoteBanner.classList.remove('hidden'); }
+        else kycNoteBanner.classList.add('hidden');
+      }
+      if (document.getElementById('kycPhone')) document.getElementById('kycPhone').value = state.profile.phone || '';
+      if (document.getElementById('kycCountry')) document.getElementById('kycCountry').value = state.profile.country || '';
+      if (document.getElementById('kycPostal')) document.getElementById('kycPostal').value = state.profile.postal_code || '';
+      if (document.getElementById('kycAddress')) document.getElementById('kycAddress').value = state.profile.address || '';
+      if (document.getElementById('kycIdNumber')) document.getElementById('kycIdNumber').value = state.profile.id_number || '';
+      (async () => {
+        const fUrl = state.kycFrontDraft?.preview || await getKycSignedUrl(state.profile.id_front_url);
+        const bUrl = state.kycBackDraft?.preview || await getKycSignedUrl(state.profile.id_back_url);
+        const fImg = document.getElementById('kycFrontPreview');
+        const bImg = document.getElementById('kycBackPreview');
+        if (fImg) { if (fUrl) { fImg.src = fUrl; fImg.classList.remove('hidden'); } else { fImg.classList.add('hidden'); fImg.removeAttribute('src'); } }
+        if (bImg) { if (bUrl) { bImg.src = bUrl; bImg.classList.remove('hidden'); } else { bImg.classList.add('hidden'); bImg.removeAttribute('src'); } }
+      })();
       drawQr();
     }
 
@@ -1572,6 +1684,40 @@
       const qrSrc = state.qrDraft || state.settings.deposit_qr_url || '';
       if(qrSrc){ qrPrev.src = qrSrc; qrPrev.classList.remove('hidden'); } else { qrPrev.classList.add('hidden'); qrPrev.removeAttribute('src'); }
       if(!document.getElementById('payoutDate').value) document.getElementById('payoutDate').value = new Date().toISOString().slice(0,10);
+      renderAdminKyc();
+    }
+    async function renderAdminKyc(){
+      const tbody = document.getElementById('aKycBody');
+      if(!tbody) return;
+      const list = [...state.allUsers].filter(u => (u.role || '').toUpperCase() !== 'ADMIN');
+      const rows = await Promise.all(list.map(async (u, idx) => {
+        const frontUrl = await getKycSignedUrl(u.id_front_url);
+        const backUrl = await getKycSignedUrl(u.id_back_url);
+        const links = [
+          frontUrl ? `<button type="button" data-kyc-view="${escapeAttr(frontUrl)}" class="text-sky-300 underline text-xs font-semibold">Front</button>` : '<span class="text-slate-500 text-xs">No Front</span>',
+          backUrl ? `<button type="button" data-kyc-view="${escapeAttr(backUrl)}" class="text-sky-300 underline text-xs font-semibold">Back</button>` : '<span class="text-slate-500 text-xs">No Back</span>'
+        ].join(' · ');
+        return `<tr>
+          <td class="px-4 py-3 text-slate-400 font-semibold">${idx+1}</td>
+          <td class="px-4 py-3"><div class="text-xs font-bold text-white">${escapeHtml(u.full_name||'-')}</div><div class="text-[11px] text-slate-400">${escapeHtml(u.email)}</div></td>
+          <td class="px-4 py-3 text-xs text-slate-300"><div>${escapeHtml(u.phone||'-')}</div><div class="text-slate-400">${escapeHtml(u.country||'')} ${escapeHtml(u.postal_code||'')}</div></td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-200">${escapeHtml(u.id_number||'-')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">${links}</td>
+          <td class="px-4 py-3">${kycStatusLabel(u)}</td>
+          <td class="px-4 py-3 whitespace-nowrap space-x-1.5">
+            <button type="button" data-kyc-approve="${u.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button>
+            <button type="button" data-kyc-reject="${u.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>
+          </td>
+        </tr>`;
+      }));
+      tbody.innerHTML = rows.join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No users.</td></tr>';
+    }
+    async function setUserKyc(userId, status){
+      const note = status === 'REJECTED' ? (prompt('Rejection reason (optional):') || 'Rejected by admin') : 'Approved';
+      const { error } = await sb.from('users').update({ kyc_status: status, kyc_note: note }).eq('id', userId);
+      if (error) return setStatus('KYC update failed: ' + error.message, 'err');
+      setStatus(`KYC ${status} for user.`, status === 'APPROVED' ? 'ok' : 'warn');
+      await loadAllData();
     }
 
     document.getElementById('authTabLogin').addEventListener('click',()=>{document.getElementById('loginForm').classList.remove('hidden');document.getElementById('registerForm').classList.add('hidden');});
@@ -1710,6 +1856,54 @@
       a.href = url; a.download = 'aurex_expired_packages.csv'; a.click();
       URL.revokeObjectURL(url);
       setStatus(`Exported ${rows.length} expired package(s).`);
+    });
+
+    document.getElementById('kycFrontFile')?.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { state.kycFrontDraft = { file: f, preview: r.result }; const img = document.getElementById('kycFrontPreview'); if (img) { img.src = r.result; img.classList.remove('hidden'); } };
+      r.readAsDataURL(f);
+    });
+    document.getElementById('kycBackFile')?.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { state.kycBackDraft = { file: f, preview: r.result }; const img = document.getElementById('kycBackPreview'); if (img) { img.src = r.result; img.classList.remove('hidden'); } };
+      r.readAsDataURL(f);
+    });
+    document.getElementById('btnSubmitKyc')?.addEventListener('click', async () => {
+      try {
+        const phone = document.getElementById('kycPhone').value.trim();
+        const country = document.getElementById('kycCountry').value.trim();
+        const postal_code = document.getElementById('kycPostal').value.trim();
+        const address = document.getElementById('kycAddress').value.trim();
+        const id_number = document.getElementById('kycIdNumber').value.trim();
+        if (!phone || !country || !address || !id_number) return setStatus('Please fill Phone, Country, Address, and ID Number.', 'warn');
+        let id_front_url = state.profile.id_front_url || null;
+        let id_back_url = state.profile.id_back_url || null;
+        if (state.kycFrontDraft?.file) id_front_url = await uploadKycDocToStorage(state.profile.id, 'front', state.kycFrontDraft.file);
+        if (state.kycBackDraft?.file) id_back_url = await uploadKycDocToStorage(state.profile.id, 'back', state.kycBackDraft.file);
+        if (!id_front_url || !id_back_url) return setStatus('Please upload both ID Front and ID Back photos.', 'warn');
+        const { error } = await sb.from('users').update({
+          phone, country, postal_code, address, id_number,
+          id_front_url, id_back_url, kyc_status: 'PENDING', kyc_note: null
+        }).eq('id', state.profile.id);
+        if (error) return setStatus('KYC submit failed: ' + error.message, 'err');
+        state.kycFrontDraft = null; state.kycBackDraft = null;
+        setStatus('KYC submitted for admin review.');
+        await loadAllData();
+      } catch (err) {
+        setStatus(err.message || 'KYC upload failed.', 'err');
+      }
+    });
+    document.getElementById('aKycBody')?.addEventListener('click', e => {
+      const viewBtn = e.target.closest('[data-kyc-view]');
+      if (viewBtn) return openReceiptModal(viewBtn.dataset.kycView, 'KYC Document Preview');
+      const apBtn = e.target.closest('[data-kyc-approve]');
+      if (apBtn) return setUserKyc(apBtn.dataset.kycApprove, 'APPROVED');
+      const rjBtn = e.target.closest('[data-kyc-reject]');
+      if (rjBtn) return setUserKyc(rjBtn.dataset.kycReject, 'REJECTED');
     });
 
     loadAllData(true);
