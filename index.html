@@ -1353,13 +1353,13 @@
       }).join('') : '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No packages in Supabase yet. Add your packages from Admin &rarr; 8. Packages, QR &amp; Calendar.</div>';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
-      document.getElementById('uDepBody').innerHTML = state.deposits.filter(d => d.user_id === uid).map((d,i) => {
+      document.getElementById('uDepBody').innerHTML = sortByDateDesc(state.deposits.filter(d => d.user_id === uid), ['reviewed_at','created_at']).map((d,i) => {
         const pkg = state.packages.find(p => String(p.id) === String(d.package_id));
         const dt = fmtDateTime(d.reviewed_at || d.created_at);
         return `<tr data-dep-id="${d.id}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${pkg?.name||'Package'}</td><td class="px-4 py-3">$${Number(d.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(d.registration_fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url, pkg?.name||'Receipt')}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">No deposits yet.</td></tr>';
 
-      document.getElementById('uWdBody').innerHTML = state.withdrawals.filter(w => w.user_id === uid).map((w,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
+      document.getElementById('uWdBody').innerHTML = sortByDateDesc(state.withdrawals.filter(w => w.user_id === uid), ['reviewed_at','created_at']).map((w,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td></tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No withdrawals yet.</td></tr>';
 
       const f = document.getElementById('earnFilter').value;
       const sortedEarn = [...myE].filter(e => f==='ALL' || e.source===f).sort((a,b) => {
@@ -1424,7 +1424,7 @@
       const selPayoutDate = document.getElementById('payoutDate')?.value || new Date().toISOString().slice(0,10); document.getElementById('aWork').textContent = isEffectiveWorkingDay(selPayoutDate) ? 'YES' : 'NO';
 
       const thumb = (s, label='Receipt') => receiptCell(s, label);
-      const orderedDeps = [...state.deposits].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
+      const orderedDeps = [...state.deposits].sort((a,b) => ((a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1)) || (rowDateTs(b, ['reviewed_at','created_at']) - rowDateTs(a, ['reviewed_at','created_at'])));
       document.getElementById('aDepBody').innerHTML = orderedDeps.map((d,i) => {
         const u = state.allUsers.find(x => x.id === d.user_id);
         const p = state.packages.find(x => String(x.id) === String(d.package_id));
