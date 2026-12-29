@@ -264,9 +264,12 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input id="wdAmount" type="number" step="0.01" min="1" placeholder="Amount (USD)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+          <div>
+            <input id="wdAmount" type="number" step="0.01" min="10" placeholder="Amount (USD)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
+            <p id="wdMinHint" class="text-[11px] text-slate-400 mt-1">Minimum withdrawal: $10.00</p>
+          </div>
           <input id="wdPass" type="password" placeholder="Withdrawal Password" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-sky-400" />
-          <button id="btnWithdraw" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Submit Withdrawal</button>
+          <button id="btnWithdraw" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition h-fit">Submit Withdrawal</button>
         </div>
       </div>
     </section>
@@ -432,8 +435,11 @@
     </section>
 
     <section id="a-wd" class="tab-panel hidden space-y-4">
-      <h2 class="text-2xl font-bold text-white">Withdrawal Queue</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th><th class="px-4 py-3">Net</th><th class="px-4 py-3">Address / Network / QR</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aWdBody" class="divide-y divide-slate-800/80"></tbody></table></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-2xl font-bold text-white">Withdrawal Queue</h2>
+        <span class="text-xs text-slate-400">Scroll table right if needed on narrow screens</span>
+      </div>
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-xs text-left"><thead class="bg-slate-950 text-slate-400 text-[10px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-2.5 py-2.5">#</th><th class="px-2.5 py-2.5">User</th><th class="px-2.5 py-2.5">Amount</th><th class="px-2.5 py-2.5">Fee</th><th class="px-2.5 py-2.5">Net</th><th class="px-2.5 py-2.5">Address / Net / QR</th><th class="px-2.5 py-2.5">Date &amp; Time</th><th class="px-2.5 py-2.5">Status</th><th class="px-2.5 py-2.5 sticky right-0 bg-slate-950">Action</th></tr></thead><tbody id="aWdBody" class="divide-y divide-slate-800/80"></tbody></table></div>
     </section>
 
     <section id="a-prof" class="tab-panel hidden space-y-4">
@@ -494,12 +500,13 @@
     <section id="a-rates" class="tab-panel hidden space-y-6">
       <h2 class="text-2xl font-bold text-white">Rates, Fee &amp; Manual Bonus</h2>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div><label class="text-xs text-slate-400">Daily ROI %</label><input id="sRoi" type="number" step="0.1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
           <div><label class="text-xs text-slate-400">L1 IB %</label><input id="sIb" type="number" step="0.1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
           <div><label class="text-xs text-slate-400">L2 IB %</label><input id="sIb2" type="number" step="0.1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
           <div><label class="text-xs text-slate-400">Withdrawal Fee %</label><input id="sFee" type="number" step="0.1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
           <div><label class="text-xs text-slate-400">1st-Pkg Reg Fee $</label><input id="sReg" type="number" step="0.01" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+          <div><label class="text-xs text-slate-400">Min Withdrawal $</label><input id="sMinWd" type="number" step="0.01" min="0" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
         </div>
         <button id="btnSaveSettings" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950">Save Live Settings</button>
       </div>
@@ -589,7 +596,7 @@
     const state = {
       profile: null, isAdmin: false, allUsers: [],
       settings: {
-        roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0,
+        roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, min_withdrawal_usd: 10.0,
         is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)',
         deposit_qr_url: '', banner_title: 'Milestone Motivation',
         banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
@@ -745,11 +752,11 @@
            </button>`
         : '';
       return `
-        <div class="flex items-center gap-2.5 max-w-[260px]">
+        <div class="flex items-center gap-2 max-w-[205px]">
           ${qrThumb}
           <div class="min-w-0 flex flex-col gap-1">
             <div class="flex items-center gap-1.5">
-              <span class="font-mono text-[11px] text-slate-200 truncate max-w-[140px]" title="${escapeAttr(rawAddr)}">${address}</span>
+              <span class="font-mono text-[11px] text-slate-200 truncate max-w-[95px]" title="${escapeAttr(rawAddr)}">${address}</span>
               ${hasCopy ? `<button type="button" onclick="copyText('${escapeAttr(rawAddr)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 shrink-0">Copy</button>` : ''}
             </div>
             <div class="flex items-center gap-1.5">${networkBadge}</div>
@@ -1001,7 +1008,9 @@
       const totalCap2x = myPkgs.reduce((s,p) => s + getCap2x(p), 0);
       const withdrawableCap = totalCap2x > 0 ? Math.max(0, totalCap2x - wds) : main;
       const maxWithdrawable = Math.min(main, withdrawableCap);
+      const minWd = Math.max(0, Number(state.settings.min_withdrawal_usd ?? 10));
       if(!amt || amt <= 0) return setStatus('Enter a valid withdrawal amount.', 'warn');
+      if(amt < minWd) return setStatus(`Minimum withdrawal is $${minWd.toFixed(2)}.`, 'warn');
       if(amt > main) return setStatus('Insufficient Main Wallet balance.', 'warn');
       if(totalCap2x > 0 && amt > maxWithdrawable) return setStatus(`2× Cap limit: max withdrawable is $${maxWithdrawable.toFixed(2)} (Cap left to withdraw: $${withdrawableCap.toFixed(2)}).`, 'warn');
       const fee = amt * (Number(state.settings.withdrawal_fee_pct || 2) / 100);
@@ -1257,6 +1266,10 @@
           ? `2× Cap Left: $${capLeftToWithdraw.toFixed(2)} · Wallet: $${availMainNow.toFixed(2)}`
           : `Wallet: $${availMainNow.toFixed(2)}`;
       }
+      const minWdNow = Math.max(0, Number(state.settings.min_withdrawal_usd ?? 10));
+      const wdMinHintEl = document.getElementById('wdMinHint');
+      if (wdMinHintEl) wdMinHintEl.textContent = `Minimum withdrawal: $${minWdNow.toFixed(2)}`;
+      if (wdAmtInput) wdAmtInput.min = String(minWdNow);
       const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
       if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
       const wdAmtInput = document.getElementById('wdAmount');
@@ -1459,7 +1472,7 @@
       const orderedWds = [...state.withdrawals].sort((a,b) => ((a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1)) || (rowDateTs(b, ['reviewed_at','created_at']) - rowDateTs(a, ['reviewed_at','created_at'])));
       document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => {
         const u = state.allUsers.find(x => String(x.id) === String(w.user_id));
-        return `<tr class="align-middle hover:bg-slate-800/40 transition ${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-3.5 py-2.5 font-semibold text-slate-400">${i+1}</td><td class="px-3.5 py-2.5"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || w.user_id)}</div></td><td class="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">$${Number(w.amount||0).toFixed(2)}</td><td class="px-3.5 py-2.5 text-slate-400 whitespace-nowrap">$${Number(w.fee||0).toFixed(2)}</td><td class="px-3.5 py-2.5 font-semibold text-emerald-300 whitespace-nowrap">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-3.5 py-2.5">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-3.5 py-2.5 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-3.5 py-2.5 whitespace-nowrap">${badge(w.status)}</td><td class="px-3.5 py-2.5 whitespace-nowrap">${w.status==='PENDING'?`<div class="flex flex-wrap gap-1.5"><button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300">Mark Paid</button><button data-rj-wd="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button></div>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
+        return `<tr class="align-middle hover:bg-slate-800/40 transition ${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-2.5 py-2 font-semibold text-slate-400">${i+1}</td><td class="px-2.5 py-2"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[10px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || w.user_id)}</div></td><td class="px-2.5 py-2 font-semibold text-white whitespace-nowrap">$${Number(w.amount||0).toFixed(2)}</td><td class="px-2.5 py-2 text-slate-400 whitespace-nowrap">$${Number(w.fee||0).toFixed(2)}</td><td class="px-2.5 py-2 font-semibold text-emerald-300 whitespace-nowrap">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-2.5 py-2">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-2.5 py-2 text-[11px] text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-2.5 py-2 whitespace-nowrap">${badge(w.status)}</td><td class="px-2.5 py-2 whitespace-nowrap sticky right-0 bg-slate-900/95 border-l border-slate-800">${w.status==='PENDING'?`<div class="flex items-center gap-1"><button data-paid="${w.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-400 text-slate-950 hover:bg-sky-300">Mark Paid</button><button data-rj-wd="${w.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button></div>`:'<span class="text-[11px] text-slate-500">Done</span>'}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       document.getElementById('aProfBody').innerHTML = sortByDateDesc(state.profileRequests, ['reviewed_at','created_at']).map((r,i) => {
@@ -1534,6 +1547,8 @@
       document.getElementById('sIb2').value = state.settings.ib_l2_pct;
       document.getElementById('sFee').value = state.settings.withdrawal_fee_pct;
       document.getElementById('sReg').value = state.settings.registration_fee;
+      const sMinWdEl = document.getElementById('sMinWd');
+      if (sMinWdEl) sMinWdEl.value = Number(state.settings.min_withdrawal_usd ?? 10);
       document.getElementById('bnTitle').value = state.settings.banner_title || '';
       document.getElementById('bnText').value = state.settings.banner_text || '';
       document.getElementById('bnTarget').value = state.settings.banner_target || 1000;
@@ -1592,7 +1607,28 @@
     document.getElementById('aWdBody').addEventListener('click',e=>{if(e.target.dataset.paid)markPaid(e.target.dataset.paid);if(e.target.dataset.rjWd)rejectWithdrawal(e.target.dataset.rjWd);});
     document.getElementById('aProfBody').addEventListener('click',e=>{if(e.target.dataset.apProf)approveProf(e.target.dataset.apProf);if(e.target.dataset.rjProf)rejectProf(e.target.dataset.rjProf);});
     document.getElementById('aUpkgBody').addEventListener('click',e=>{if(e.target.dataset.blk)togglePkg(e.target.dataset.blk);});
-    document.getElementById('btnSaveSettings').addEventListener('click',async()=>{const {error}=await sb.from('system_settings').update({roi_pct:parseFloat(document.getElementById('sRoi').value)||0.5,ib_l1_pct:parseFloat(document.getElementById('sIb').value)||0.2,ib_l2_pct:parseFloat(document.getElementById('sIb2').value)||0.1,withdrawal_fee_pct:parseFloat(document.getElementById('sFee').value)||2,registration_fee:parseFloat(document.getElementById('sReg').value)||10}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('Settings saved.');await loadAllData();});
+    document.getElementById('btnSaveSettings').addEventListener('click',async()=>{
+      const minWdVal = Math.max(0, parseFloat(document.getElementById('sMinWd')?.value) || 0);
+      const basePayload = {
+        roi_pct: parseFloat(document.getElementById('sRoi').value) || 0.5,
+        ib_l1_pct: parseFloat(document.getElementById('sIb').value) || 0.2,
+        ib_l2_pct: parseFloat(document.getElementById('sIb2').value) || 0.1,
+        withdrawal_fee_pct: parseFloat(document.getElementById('sFee').value) || 2,
+        registration_fee: parseFloat(document.getElementById('sReg').value) || 10
+      };
+      let {error} = await sb.from('system_settings').update({ ...basePayload, min_withdrawal_usd: minWdVal }).eq('id', state.settings.id);
+      if (error && String(error.message || '').toLowerCase().includes('min_withdrawal_usd')) {
+        state.settings.min_withdrawal_usd = minWdVal;
+        ({error} = await sb.from('system_settings').update(basePayload).eq('id', state.settings.id));
+        if (error) return setStatus(error.message, 'err');
+        setStatus(`Settings saved (Min Withdrawal $${minWdVal.toFixed(2)} active in session; add min_withdrawal_usd column in Supabase to persist across reloads).`, 'warn');
+        await loadAllData();
+        return;
+      }
+      if (error) return setStatus(error.message, 'err');
+      setStatus('Settings saved.');
+      await loadAllData();
+    });
     document.getElementById('btnAddBonus').addEventListener('click',async()=>{
       const user_id=document.getElementById('bUserId').value;
       const amount=parseFloat(document.getElementById('bAmt').value);
