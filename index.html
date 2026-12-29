@@ -356,7 +356,15 @@
         <div><label class="text-xs text-slate-400">Name</label><input id="pName" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
         <div><label class="text-xs text-slate-400">Email</label><input id="pEmail" type="email" disabled class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-sm text-slate-400" /></div>
         <div><label class="text-xs text-slate-400">Binance Wallet Address</label><input id="pAddr" type="text" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div><label class="text-xs text-slate-400">Wallet Network</label><select id="pNet" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"><option value="USDT (TRC20)">USDT (TRC20)</option><option value="USDT (BEP20)">USDT (BEP20)</option></select></div>
         <div><label class="text-xs text-slate-400">New Withdrawal Password (blank = keep)</label><input id="pWd" type="password" placeholder="••••" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" /></div>
+        <div>
+          <label class="text-xs text-slate-400">My Wallet QR Image (Optional)</label>
+          <div class="mt-1 flex items-center gap-3">
+            <input id="pQrFile" type="file" accept="image/*" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+            <img id="pQrPreview" src="" alt="My QR" class="hidden h-10 w-10 object-cover rounded-lg border border-slate-700 bg-white p-0.5 shrink-0" />
+          </div>
+        </div>
         <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
           <button id="btnSaveProfile" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Submit Profile Edit Request</button>
           <span id="uProfPendingNote" class="text-xs font-semibold text-amber-300"></span>
@@ -587,7 +595,7 @@
         banner_text: 'Reach $1,000 Active Deposit → +$50 Bonus', banner_target: 1000
       },
       packages: [], userPackages: [], deposits: [], withdrawals: [], earnings: [],
-      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
+      profileRequests: [], payoutRuns: [], receiptDraft: '', qrDraft: '', userQrDraft: '', uPkgFilter: 'ALL', aPkgFilter: 'ALL', selectedAdminUserId: ''
     };
 
     function getPrincipal(p){ return Number(p?.principal_usd ?? p?.principal_amount ?? 0); }
@@ -719,8 +727,8 @@
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       const approvedReq = userReqs.find((r) => String(r.status || '').toUpperCase() === 'APPROVED');
       const latestReq = approvedReq || userReqs[0] || {};
-      const network = user.wallet_network || latestReq.new_wallet_network || user.network || state.settings?.deposit_network || '-';
-      const qrUrl = user.wallet_qr_url || latestReq.new_wallet_qr_url || user.qr_url || state.settings?.deposit_qr_url || '';
+      const network = user.wallet_network || latestReq.new_wallet_network || user.network || '-';
+      const qrUrl = user.wallet_qr_url || latestReq.new_wallet_qr_url || user.qr_url || '';
       return { network, qrUrl };
     }
     function renderWithdrawalAddressCell(withdrawal, allUsers = [], profileEditRequests = []){
@@ -1010,13 +1018,19 @@
     async function submitProfileEdit(){
       const name = document.getElementById('pName').value.trim() || state.profile.full_name;
       const addr = document.getElementById('pAddr').value.trim() || state.profile.wallet_address;
+      const net = document.getElementById('pNet')?.value || state.profile.wallet_network || state.settings.deposit_network || 'USDT (TRC20)';
       const newPass = document.getElementById('pWd').value.trim();
-      const {error} = await sb.from('profile_edit_requests').insert({
+      const payload = {
         user_id: state.profile.id, new_full_name: name, new_wallet_address: addr,
-        new_wallet_network: state.settings.deposit_network || 'USDT (TRC20)',
+        new_wallet_network: net,
         new_password_hash: newPass ? await sha256(newPass) : null, status: 'PENDING'
-      });
+      };
+      if(state.userQrDraft) payload.new_wallet_qr_url = state.userQrDraft;
+      const {error} = await sb.from('profile_edit_requests').insert(payload);
       if(error) return setStatus(error.message, 'err');
+      state.userQrDraft = '';
+      const qrInput = document.getElementById('pQrFile');
+      if(qrInput) qrInput.value = '';
       document.getElementById('pWd').value = '';
       setStatus('Profile edit request sent for approval.');
       await loadAllData();
@@ -1065,6 +1079,8 @@
       const r = state.profileRequests.find(x => String(x.id) === String(id));
       if(!r) return;
       const patch = {full_name: r.new_full_name, wallet_address: r.new_wallet_address};
+      if(r.new_wallet_network) patch.wallet_network = r.new_wallet_network;
+      if(r.new_wallet_qr_url) patch.wallet_qr_url = r.new_wallet_qr_url;
       if(r.new_password_hash) patch.withdrawal_password_hash = r.new_password_hash;
       await sb.from('users').update(patch).eq('id', r.user_id);
       await sb.from('profile_edit_requests').update({status: 'APPROVED', reviewed_at: new Date().toISOString()}).eq('id', id);
@@ -1401,6 +1417,14 @@
       document.getElementById('pName').value = state.profile.full_name || '';
       document.getElementById('pEmail').value = state.profile.email || '';
       document.getElementById('pAddr').value = state.profile.wallet_address || '';
+      const pNetEl = document.getElementById('pNet');
+      if(pNetEl) pNetEl.value = state.profile.wallet_network || state.settings.deposit_network || 'USDT (TRC20)';
+      const pQrPrev = document.getElementById('pQrPreview');
+      const userQrSrc = state.userQrDraft || state.profile.wallet_qr_url || '';
+      if(pQrPrev){
+        if(userQrSrc){ pQrPrev.src = userQrSrc; pQrPrev.classList.remove('hidden'); }
+        else { pQrPrev.classList.add('hidden'); pQrPrev.removeAttribute('src'); }
+      }
       drawQr();
     }
 
@@ -1441,7 +1465,9 @@
       document.getElementById('aProfBody').innerHTML = sortByDateDesc(state.profileRequests, ['reviewed_at','created_at']).map((r,i) => {
         const u = state.allUsers.find(x => String(x.id) === String(r.user_id));
         const addr = r.new_wallet_address ? `<span class="font-mono text-xs text-sky-300 break-all">${escapeHtml(r.new_wallet_address)}</span>` : '<span class="text-slate-500">-</span>';
-        return `<tr class="align-middle hover:bg-slate-800/40 transition ${r.status==='PENDING'?'bg-indigo-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || r.user_id)}</div></td><td class="px-4 py-3"><div class="text-xs text-slate-200 font-medium">${escapeHtml(r.new_full_name || '-')}</div><div class="mt-0.5 flex items-center gap-1.5 flex-wrap">${addr}${r.new_wallet_address ? `<button type="button" onclick="copyText('${escapeAttr(r.new_wallet_address)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">Copy</button>` : ''}</div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
+        const reqQr = r.new_wallet_qr_url ? `<button type="button" onclick="openQrLightbox('${escapeAttr(r.new_wallet_qr_url)}')" class="shrink-0 group" title="View Requested QR"><img src="${escapeAttr(r.new_wallet_qr_url)}" alt="QR" class="h-8 w-8 object-cover rounded border border-slate-700 group-hover:border-amber-400" /></button>` : '';
+        const reqNet = r.new_wallet_network ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 text-amber-300 border border-slate-700 whitespace-nowrap">${escapeHtml(r.new_wallet_network)}</span>` : '';
+        return `<tr class="align-middle hover:bg-slate-800/40 transition ${r.status==='PENDING'?'bg-indigo-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || r.user_id)}</div></td><td class="px-4 py-3"><div class="flex items-center gap-2.5">${reqQr}<div class="min-w-0"><div class="text-xs text-slate-200 font-medium">${escapeHtml(r.new_full_name || '-')}</div><div class="mt-0.5 flex items-center gap-1.5 flex-wrap">${addr}${r.new_wallet_address ? `<button type="button" onclick="copyText('${escapeAttr(r.new_wallet_address)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">Copy</button>` : ''}${reqNet}</div></div></div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
       }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const userIdsWithPkgs = Array.from(new Set(state.userPackages.map(p => p.user_id)));
@@ -1534,6 +1560,7 @@
     document.getElementById('btnSaveProfile').addEventListener('click',submitProfileEdit);
     document.getElementById('btnToggleQr').addEventListener('click',()=>{document.getElementById('qrBox').classList.toggle('hidden');drawQr();});
     document.getElementById('depReceipt').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.receiptDraft=r.result;};r.readAsDataURL(f);});
+    document.getElementById('pQrFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.userQrDraft=r.result;const p=document.getElementById('pQrPreview');if(p){p.src=state.userQrDraft;p.classList.remove('hidden');}};r.readAsDataURL(f);});
     document.getElementById('sQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.qrDraft=r.result;const p=document.getElementById('sQrPreview');p.src=state.qrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
     document.getElementById('btnClearQr').addEventListener('click',async()=>{state.qrDraft='';document.getElementById('sQrFile').value='';const {error}=await sb.from('system_settings').update({deposit_qr_url:null}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('QR cleared.');await loadAllData();});
     document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
