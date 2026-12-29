@@ -420,17 +420,17 @@
 
     <section id="a-dep" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">Deposit Approvals</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Total $</th><th class="px-4 py-3">TxID</th><th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aDepBody" class="divide-y divide-slate-800"></tbody></table></div>
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Package</th><th class="px-4 py-3">Total $</th><th class="px-4 py-3">TxID</th><th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aDepBody" class="divide-y divide-slate-800/80"></tbody></table></div>
     </section>
 
     <section id="a-wd" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">Withdrawal Queue</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th><th class="px-4 py-3">Net</th><th class="px-4 py-3">Address / Network / QR</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aWdBody" class="divide-y divide-slate-800"></tbody></table></div>
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th><th class="px-4 py-3">Net</th><th class="px-4 py-3">Address / Network / QR</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aWdBody" class="divide-y divide-slate-800/80"></tbody></table></div>
     </section>
 
     <section id="a-prof" class="tab-panel hidden space-y-4">
       <h2 class="text-2xl font-bold text-white">Profile Edit Requests</h2>
-      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-xs uppercase"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Changes</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aProfBody" class="divide-y divide-slate-800"></tbody></table></div>
+      <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl"><table class="w-full text-sm text-left"><thead class="bg-slate-950 text-slate-400 text-[11px] tracking-wider uppercase border-b border-slate-800"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">User</th><th class="px-4 py-3">Requested Changes</th><th class="px-4 py-3">Date &amp; Time</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr></thead><tbody id="aProfBody" class="divide-y divide-slate-800/80"></tbody></table></div>
     </section>
 
     <section id="a-upkg" class="tab-panel hidden space-y-5">
@@ -685,6 +685,20 @@
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+    function copyText(txt, btn){
+      if(!txt || txt === '-' || txt === 'Not Set') return;
+      navigator.clipboard?.writeText(txt).then(() => {
+        if(btn){
+          const prev = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('text-emerald-300', 'border-emerald-500/40');
+          setTimeout(() => {
+            btn.textContent = prev;
+            btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
+          }, 1200);
+        }
+      });
+    }
     function getUserWalletMeta(userId, allUsers = [], profileEditRequests = []){
       const user = (allUsers || []).find((u) => String(u.id) === String(userId)) || {};
       const userReqs = (profileEditRequests || [])
@@ -709,7 +723,7 @@
         : '';
       return `
         <div class="flex flex-col items-start gap-1">
-          <span class="font-mono text-xs break-all">${address}</span>
+          <div class="flex items-center gap-1.5 flex-wrap"><span class="font-mono text-xs break-all">${address}</span>${(withdrawal.wallet_address || withdrawal.address) && (withdrawal.wallet_address || withdrawal.address) !== 'Not Set' ? `<button type="button" onclick="copyText('${escapeAttr(withdrawal.wallet_address || withdrawal.address)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">Copy</button>` : ''}</div>
           <div class="flex items-center gap-2">${networkBadge}</div>
           ${qrThumb}
         </div>
@@ -1395,13 +1409,20 @@
         const u = state.allUsers.find(x => x.id === d.user_id);
         const p = state.packages.find(x => String(x.id) === String(d.package_id));
         const dt = fmtDateTime(d.reviewed_at || d.created_at);
-        return `<tr data-dep-id="${d.id}" class="${d.status==='PENDING'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${u?.email||d.user_id}</td><td class="px-4 py-3">${p?.name||'Pkg'}</td><td class="px-4 py-3">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3">${d.tx_hash||'-'}</td><td class="px-4 py-3">${thumb(d.receipt_url, (u?.email||'') + ' - ' + (p?.name||'Receipt'))}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`;
+        return `<tr data-dep-id="${d.id}" class="align-middle hover:bg-slate-800/40 transition ${d.status==='PENDING'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || d.user_id)}</div></td><td class="px-4 py-3 font-medium text-slate-200">${escapeHtml(p?.name||'Pkg')}</td><td class="px-4 py-3 font-semibold text-emerald-300">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3 font-mono text-xs text-slate-300">${escapeHtml(d.tx_hash||'-')}</td><td class="px-4 py-3">${thumb(d.receipt_url, (u?.email||'') + ' - ' + (p?.name||'Receipt'))}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const orderedWds = [...state.withdrawals].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
-      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => `<tr class="${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3">${w.status==='PENDING'?`<div class="flex flex-wrap gap-1.5"><button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950">Mark Paid</button><button data-rj-wd="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button></div>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => {
+        const u = state.allUsers.find(x => String(x.id) === String(w.user_id));
+        return `<tr class="align-middle hover:bg-slate-800/40 transition ${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || w.user_id)}</div></td><td class="px-4 py-3 font-semibold text-white">$${Number(w.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-slate-400">$${Number(w.fee||0).toFixed(2)}</td><td class="px-4 py-3 font-semibold text-emerald-300">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-4 py-3">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-4 py-3">${badge(w.status)}</td><td class="px-4 py-3 whitespace-nowrap">${w.status==='PENDING'?`<div class="flex flex-wrap gap-1.5"><button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300">Mark Paid</button><button data-rj-wd="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button></div>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
+      }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3">${r.new_full_name||''} | ${r.new_wallet_address||''}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 space-x-2">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white">Reject</button>`:'Done'}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
+      document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => {
+        const u = state.allUsers.find(x => String(x.id) === String(r.user_id));
+        const addr = r.new_wallet_address ? `<span class="font-mono text-xs text-sky-300 break-all">${escapeHtml(r.new_wallet_address)}</span>` : '<span class="text-slate-500">-</span>';
+        return `<tr class="align-middle hover:bg-slate-800/40 transition ${r.status==='PENDING'?'bg-indigo-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || r.user_id)}</div></td><td class="px-4 py-3"><div class="text-xs text-slate-200 font-medium">${escapeHtml(r.new_full_name || '-')}</div><div class="mt-0.5 flex items-center gap-1.5 flex-wrap">${addr}${r.new_wallet_address ? `<button type="button" onclick="copyText('${escapeAttr(r.new_wallet_address)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">Copy</button>` : ''}</div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
       const userIdsWithPkgs = Array.from(new Set(state.userPackages.map(p => p.user_id)));
       const userSummaries = userIdsWithPkgs.map(uid => {
