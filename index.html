@@ -1266,13 +1266,13 @@
           ? `2× Cap Left: $${capLeftToWithdraw.toFixed(2)} · Wallet: $${availMainNow.toFixed(2)}`
           : `Wallet: $${availMainNow.toFixed(2)}`;
       }
+      const wdAmtInput = document.getElementById('wdAmount');
       const minWdNow = Math.max(0, Number(state.settings.min_withdrawal_usd ?? 10));
       const wdMinHintEl = document.getElementById('wdMinHint');
       if (wdMinHintEl) wdMinHintEl.textContent = `Minimum withdrawal: $${minWdNow.toFixed(2)}`;
       if (wdAmtInput) wdAmtInput.min = String(minWdNow);
       const wdFeeRateEl = document.getElementById('wdFeeRateLabel');
       if (wdFeeRateEl) wdFeeRateEl.textContent = feePctNow.toFixed(1) + '%';
-      const wdAmtInput = document.getElementById('wdAmount');
       const amtVal = Math.max(0, parseFloat(wdAmtInput?.value || '0') || 0);
       const feeVal = amtVal * (feePctNow / 100);
       const netVal = Math.max(0, amtVal - feeVal);
