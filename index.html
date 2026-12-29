@@ -1257,6 +1257,18 @@
       );
       capBarEl.style.width = (activeCap <= 0 ? 0 : usedPct).toFixed(1) + '%';
 
+      const cMainEl = document.getElementById('cMain');
+      if (cMainEl && cMainEl.parentElement) {
+        let totalLine = document.getElementById('cTotalEarnedLine');
+        if (!totalLine) {
+          totalLine = document.createElement('p');
+          totalLine.id = 'cTotalEarnedLine';
+          totalLine.className = 'text-[11px] text-emerald-300/90 font-medium mt-1';
+          cMainEl.parentElement.appendChild(totalLine);
+        }
+        totalLine.textContent = `Total Earned: $${totalEarned.toFixed(2)} · Withdrawn: $${wd.toFixed(2)}`;
+      }
+
       const dashPkgSum = document.getElementById('uDashPkgSummary');
       if(dashPkgSum) dashPkgSum.textContent = `Active: ${activePkgs.length} · Expired: ${expiredPkgs.length} · Blocked: ${blockedPkgs.length}`;
       const dashWdSum = document.getElementById('uDashWdSummary');
