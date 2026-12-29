@@ -699,6 +699,19 @@
         }
       });
     }
+    function rowDateTs(item, keys){
+      for(const k of keys){
+        const v = item?.[k];
+        if(v){
+          const t = Date.parse(v);
+          if(!Number.isNaN(t)) return t;
+        }
+      }
+      return 0;
+    }
+    function sortByDateDesc(list, keys){
+      return [...(list || [])].sort((a,b) => rowDateTs(b, keys) - rowDateTs(a, keys));
+    }
     function getUserWalletMeta(userId, allUsers = [], profileEditRequests = []){
       const user = (allUsers || []).find((u) => String(u.id) === String(userId)) || {};
       const userReqs = (profileEditRequests || [])
@@ -1419,13 +1432,13 @@
         return `<tr data-dep-id="${d.id}" class="align-middle hover:bg-slate-800/40 transition ${d.status==='PENDING'?'bg-amber-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || d.user_id)}</div></td><td class="px-4 py-3 font-medium text-slate-200">${escapeHtml(p?.name||'Pkg')}</td><td class="px-4 py-3 font-semibold text-emerald-300">$${(Number(d.amount||0)+Number(d.registration_fee||0)).toFixed(2)}</td><td class="px-4 py-3 font-mono text-xs text-slate-300">${escapeHtml(d.tx_hash||'-')}</td><td class="px-4 py-3">${thumb(d.receipt_url, (u?.email||'') + ' - ' + (p?.name||'Receipt'))}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${dt}</td><td class="px-4 py-3">${badge(d.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${d.status==='PENDING'?`<button data-ap-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-dep="${d.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      const orderedWds = [...state.withdrawals].sort((a,b) => (a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1));
+      const orderedWds = [...state.withdrawals].sort((a,b) => ((a.status==='PENDING'?0:1) - (b.status==='PENDING'?0:1)) || (rowDateTs(b, ['reviewed_at','created_at']) - rowDateTs(a, ['reviewed_at','created_at'])));
       document.getElementById('aWdBody').innerHTML = orderedWds.map((w,i) => {
         const u = state.allUsers.find(x => String(x.id) === String(w.user_id));
         return `<tr class="align-middle hover:bg-slate-800/40 transition ${w.status==='PENDING'?'bg-sky-500/5':''}"><td class="px-3.5 py-2.5 font-semibold text-slate-400">${i+1}</td><td class="px-3.5 py-2.5"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || w.user_id)}</div></td><td class="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">$${Number(w.amount||0).toFixed(2)}</td><td class="px-3.5 py-2.5 text-slate-400 whitespace-nowrap">$${Number(w.fee||0).toFixed(2)}</td><td class="px-3.5 py-2.5 font-semibold text-emerald-300 whitespace-nowrap">$${Number(w.net_amount||0).toFixed(2)}</td><td class="px-3.5 py-2.5">${renderWithdrawalAddressCell(w, state.allUsers, state.profileRequests)}</td><td class="px-3.5 py-2.5 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(w.reviewed_at || w.created_at)}</td><td class="px-3.5 py-2.5 whitespace-nowrap">${badge(w.status)}</td><td class="px-3.5 py-2.5 whitespace-nowrap">${w.status==='PENDING'?`<div class="flex flex-wrap gap-1.5"><button data-paid="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300">Mark Paid</button><button data-rj-wd="${w.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button></div>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
       }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Empty</td></tr>';
 
-      document.getElementById('aProfBody').innerHTML = state.profileRequests.map((r,i) => {
+      document.getElementById('aProfBody').innerHTML = sortByDateDesc(state.profileRequests, ['reviewed_at','created_at']).map((r,i) => {
         const u = state.allUsers.find(x => String(x.id) === String(r.user_id));
         const addr = r.new_wallet_address ? `<span class="font-mono text-xs text-sky-300 break-all">${escapeHtml(r.new_wallet_address)}</span>` : '<span class="text-slate-500">-</span>';
         return `<tr class="align-middle hover:bg-slate-800/40 transition ${r.status==='PENDING'?'bg-indigo-500/5':''}"><td class="px-4 py-3 font-semibold text-slate-400">${i+1}</td><td class="px-4 py-3"><div class="text-xs font-bold text-white leading-tight">${escapeHtml(u?.full_name || 'User')}</div><div class="text-[11px] text-slate-400 leading-tight mt-0.5">${escapeHtml(u?.email || r.user_id)}</div></td><td class="px-4 py-3"><div class="text-xs text-slate-200 font-medium">${escapeHtml(r.new_full_name || '-')}</div><div class="mt-0.5 flex items-center gap-1.5 flex-wrap">${addr}${r.new_wallet_address ? `<button type="button" onclick="copyText('${escapeAttr(r.new_wallet_address)}', this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">Copy</button>` : ''}</div></td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(r.reviewed_at || r.created_at)}</td><td class="px-4 py-3">${badge(r.status)}</td><td class="px-4 py-3 whitespace-nowrap space-x-1.5">${r.status==='PENDING'?`<button data-ap-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button><button data-rj-prof="${r.id}" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>`:'<span class="text-xs text-slate-500">Done</span>'}</td></tr>`;
