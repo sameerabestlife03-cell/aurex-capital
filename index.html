@@ -970,52 +970,77 @@
     async function handleLogin(e){
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('loginPassword').value;
-      const h = await sha256(pass);
-      const {data} = await sb.from('users').select('*').eq('email', email).maybeSingle();
-      if(!data || (data.password_hash && data.password_hash !== h)){
-        document.getElementById('authMsg').textContent = 'Invalid credentials.';
+      const password = document.getElementById('loginPassword').value;
+      const msgEl = document.getElementById('authMsg');
+      msgEl.textContent = '';
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if(error || !data?.user){
+        msgEl.textContent = error?.message || 'Invalid credentials.';
         return;
       }
-      localStorage.setItem('aurex_session_uid', data.id);
-      document.getElementById('authMsg').textContent = '';
       document.getElementById('authScreen').classList.add('hidden');
       await loadAllData(true);
     }
+
     async function handleRegister(e){
       e.preventDefault();
       const full_name = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('regPassword').value;
+      const password = document.getElementById('regPassword').value;
       const spCode = document.getElementById('regSponsor').value.trim().toUpperCase();
+      const msgEl = document.getElementById('authMsg');
+      msgEl.textContent = '';
+
+      const { data: authData, error: authErr } = await sb.auth.signUp({ email, password });
+      if(authErr || !authData?.user){
+        msgEl.textContent = authErr?.message || 'Registration failed.';
+        return;
+      }
+
       let sponsor_id = null;
       if(spCode){
-        const {data:sp} = await sb.from('users').select('id').eq('referral_code', spCode).maybeSingle();
+        const { data: sp } = await sb.from('users').select('id').eq('referral_code', spCode).maybeSingle();
         if(sp) sponsor_id = sp.id;
       }
-      const {data,error} = await sb.from('users').insert({
-        email, full_name, password_hash: await sha256(pass),
-        withdrawal_password_hash: await sha256('1234'), role: 'USER',
-        referral_code: genRef(), sponsor_id, wallet_network: 'USDT (TRC20)'
-      }).select().single();
-      if(error){ document.getElementById('authMsg').textContent = error.message; return; }
-      localStorage.setItem('aurex_session_uid', data.id);
-      document.getElementById('authMsg').textContent = '';
+
+      const { error: profErr } = await sb.from('users').insert({
+        id: authData.user.id,
+        email,
+        full_name,
+        withdrawal_password_hash: await sha256('1234'),
+        role: 'USER',
+        referral_code: genRef(),
+        sponsor_id,
+        wallet_network: 'USDT (TRC20)'
+      });
+      if(profErr){
+        msgEl.textContent = profErr.message;
+        return;
+      }
+
       document.getElementById('authScreen').classList.add('hidden');
       await loadAllData(true);
     }
-    function logout(){
+
+    async function logout(){
+      await sb.auth.signOut();
       localStorage.removeItem('aurex_session_uid');
       localStorage.removeItem('aurex_user_id');
       localStorage.removeItem('aurex_admin_id');
-      state.profile = null; state.isAdmin = false;
-      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+      state.profile = null;
+      state.isAdmin = false;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('authScreen').classList.remove('hidden');
     }
 
     async function loadAllData(switchTab=false){
-      const uid = localStorage.getItem('aurex_session_uid');
-      if(!uid){ document.getElementById('authScreen').classList.remove('hidden'); return; }
+      const { data: { session } } = await sb.auth.getSession();
+      const uid = session?.user?.id;
+      if(!uid){
+        document.getElementById('authScreen').classList.remove('hidden');
+        return;
+      }
       const [{data:users},{data:sRows},{data:pkgs},{data:upkgs},{data:deps},{data:wds},{data:earns},{data:pReqs},{data:pRuns}] = await Promise.all([
         sb.from('users').select('*'),
         sb.from('system_settings').select('*').limit(1),
