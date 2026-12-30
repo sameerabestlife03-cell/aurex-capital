@@ -658,7 +658,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_nG2_1Em-_Ka1YFqXvAfwOg_27ljh_Q9';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const state = {
-      profile: null, isAdmin: false, allUsers: [],
+      profile: null, isAdmin: false, allUsers: [], myReferrals: [], kycSubmissions: [],
       settings: {
         roi_pct: 0.5, ib_l1_pct: 0.2, ib_l2_pct: 0.1, withdrawal_fee_pct: 2.0, registration_fee: 10.0, min_withdrawal_usd: 10.0,
         is_working_day: true, deposit_address: 'T-AUREX-BINANCE-USDT-TRC20', deposit_network: 'USDT (TRC20)',
@@ -715,7 +715,7 @@
       if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
       const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
       const day = d.getUTCDay();
-      return day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
+      return day === 0 || day === 6;
     }
     function isEffectiveWorkingDay(dateStr){
       const d = dateStr || document.getElementById('payoutDate')?.value || new Date().toISOString().slice(0, 10);
@@ -793,11 +793,16 @@
     }
 
     function kycStatusLabel(u){
-      const s = String(u?.kyc_status || 'NOT_SUBMITTED').toUpperCase();
+      const s = String(u?.kyc_status || u?.status || 'NOT_SUBMITTED').toUpperCase();
       if(s === 'APPROVED') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">APPROVED</span>`;
       if(s === 'PENDING') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">PENDING</span>`;
       if(s === 'REJECTED') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300">REJECTED</span>`;
       return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">NOT_SUBMITTED</span>`;
+    }
+    function getLatestKycSubmission(userId){
+      return (state.kycSubmissions || [])
+        .filter(k => String(k.user_id) === String(userId))
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
     }
     async function uploadKycDocToStorage(userId, side, file){
       if(!file) return null;
@@ -854,7 +859,6 @@
         </div>
       `;
     }
-
 
     function openReceiptModal(srcUrl, title='Deposit Receipt'){
       if(!srcUrl) return;
@@ -972,6 +976,7 @@
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       const password = document.getElementById('loginPassword').value;
       const msgEl = document.getElementById('authMsg');
+      msgEl.className = 'text-xs text-rose-400 min-h-[1rem]';
       msgEl.textContent = '';
 
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -990,11 +995,24 @@
       const password = document.getElementById('regPassword').value;
       const spCode = document.getElementById('regSponsor').value.trim().toUpperCase();
       const msgEl = document.getElementById('authMsg');
+      msgEl.className = 'text-xs text-rose-400 min-h-[1rem]';
       msgEl.textContent = '';
 
-      const { data: authData, error: authErr } = await sb.auth.signUp({ email, password });
+      const { data: authData, error: authErr } = await sb.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: 'https://aurexcapital.app' }
+      });
       if(authErr || !authData?.user){
         msgEl.textContent = authErr?.message || 'Registration failed.';
+        return;
+      }
+
+      if (!authData.session) {
+        document.getElementById('loginForm').classList.remove('hidden');
+        document.getElementById('registerForm').classList.add('hidden');
+        msgEl.className = 'text-xs text-emerald-300 min-h-[1rem]';
+        msgEl.textContent = 'Account created. Check your email to verify if required.';
         return;
       }
 
@@ -1030,6 +1048,8 @@
       localStorage.removeItem('aurex_admin_id');
       state.profile = null;
       state.isAdmin = false;
+      state.myReferrals = [];
+      state.kycSubmissions = [];
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('authScreen').classList.remove('hidden');
     }
@@ -1041,7 +1061,18 @@
         document.getElementById('authScreen').classList.remove('hidden');
         return;
       }
-      const [{data:users},{data:sRows},{data:pkgs},{data:upkgs},{data:deps},{data:wds},{data:earns},{data:pReqs},{data:pRuns}] = await Promise.all([
+      const [
+        {data:users},
+        {data:sRows},
+        {data:pkgs},
+        {data:upkgs},
+        {data:deps},
+        {data:wds},
+        {data:earns},
+        {data:pReqs},
+        {data:pRuns},
+        {data:kycSubs}
+      ] = await Promise.all([
         sb.from('users').select('*'),
         sb.from('system_settings').select('*').limit(1),
         sb.from('packages').select('*').order('id'),
@@ -1050,12 +1081,20 @@
         sb.from('withdrawals').select('*').order('id',{ascending:false}),
         sb.from('earnings_ledger').select('*').order('id',{ascending:false}),
         sb.from('profile_edit_requests').select('*').order('id',{ascending:false}),
-        sb.from('payout_runs').select('*').order('id',{ascending:false})
+        sb.from('payout_runs').select('*').order('id',{ascending:false}),
+        sb.from('kyc_submissions').select('*').order('id',{ascending:false})
       ]);
       state.allUsers = users || [];
       state.profile = state.allUsers.find(u => u.id === uid) || null;
       if(!state.profile) return logout();
       state.isAdmin = (state.profile.role || '').toUpperCase() === 'ADMIN';
+      if (!state.isAdmin) {
+        const { data: refs } = await sb.rpc('get_my_referrals');
+        state.myReferrals = refs || [];
+      } else {
+        state.myReferrals = [];
+      }
+      state.kycSubmissions = kycSubs || [];
       if(sRows && sRows[0]) state.settings = {...state.settings, ...sRows[0]};
       state.packages = pkgs || [];
       state.userPackages = upkgs || [];
@@ -1532,14 +1571,15 @@
         return `<tr><td class="px-4 py-3 font-semibold text-slate-300">${i+1}</td><td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">${fmtDateTime(e.created_at || e.payout_date)}</td><td class="px-4 py-3 font-semibold text-sky-300">${e.source}</td><td class="px-4 py-3">${e.rate_label||'-'}</td><td class="px-4 py-3 text-slate-300">${baseText}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${amt.toFixed(2)}</td><td class="px-4 py-3 text-slate-400">${e.note||''}</td></tr>`;
       }).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No earnings yet.</td></tr>';
 
-      const l1 = state.allUsers.filter(u => u.sponsor_id === uid);
-      const l1Ids = new Set(l1.map(u => u.id));
-      const l2 = state.allUsers.filter(u => l1Ids.has(u.sponsor_id));
-      const refs = [...l1.map(u => ({level:'L1', src:'IB_L1', u})), ...l2.map(u => ({level:'L2', src:'IB_L2', u}))];
+      const refs = (state.myReferrals || []).map(u => ({
+        level: u.level,
+        src: u.level === 'L1' ? 'IB_L1' : 'IB_L2',
+        u
+      }));
       document.getElementById('uIbBody').innerHTML = refs.map(({level, src, u}) => {
-        const inv = state.userPackages.filter(p => p.user_id === u.id && p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
         const comm = myE.filter(e => e.source === src && String(e.note || '').includes(u.email)).reduce((s,e) => s + Number(e.amount||0), 0);
-        return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${u.full_name||'-'}</td><td class="px-4 py-3 text-slate-400">${u.email}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${comm.toFixed(2)}</td><td class="px-4 py-3">${badge(inv>0?'Active':'Inactive')}</td></tr>`;
+        const inv = state.userPackages.filter(p => p.user_id === u.id && p.status === 'ACTIVE').reduce((s,p) => s + getPrincipal(p), 0);
+        return `<tr><td class="px-4 py-3 font-semibold text-sky-300">${level}</td><td class="px-4 py-3">${escapeHtml(u.full_name||'-')}</td><td class="px-4 py-3 text-slate-400">${escapeHtml(u.email)}</td><td class="px-4 py-3">$${inv.toFixed(2)}</td><td class="px-4 py-3 text-emerald-400 font-semibold">$${comm.toFixed(2)}</td><td class="px-4 py-3">${badge(inv>0||comm>0?'Active':'Inactive')}</td></tr>`;
       }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No referrals yet.</td></tr>';
 
       const pend = state.profileRequests.filter(r => r.user_id === uid && r.status === 'PENDING').length;
@@ -1555,7 +1595,8 @@
         if(userQrSrc){ pQrPrev.src = userQrSrc; pQrPrev.classList.remove('hidden'); }
         else { pQrPrev.classList.add('hidden'); pQrPrev.removeAttribute('src'); }
       }
-      const kycSt = String(state.profile.kyc_status || 'NOT_SUBMITTED').toUpperCase();
+      const kycSub = getLatestKycSubmission(uid);
+      const kycSt = String(state.profile.kyc_status || kycSub?.status || 'NOT_SUBMITTED').toUpperCase();
       const kycApproved = kycSt === 'APPROVED';
       const lockBanner = document.getElementById('kycWithdrawLockBanner');
       const lockText = document.getElementById('kycWithdrawLockText');
@@ -1569,20 +1610,21 @@
       if (wdPassEl) wdPassEl.disabled = !kycApproved;
 
       const kycBadge = document.getElementById('kycStatusBadge');
-      if (kycBadge) kycBadge.innerHTML = kycStatusLabel(state.profile);
+      if (kycBadge) kycBadge.innerHTML = kycStatusLabel({ kyc_status: kycSt });
       const kycNoteBanner = document.getElementById('kycNoteBanner');
+      const kycNoteText = state.profile.kyc_note || kycSub?.note || '';
       if (kycNoteBanner) {
-        if (state.profile.kyc_note) { kycNoteBanner.textContent = 'Admin Note: ' + state.profile.kyc_note; kycNoteBanner.classList.remove('hidden'); }
+        if (kycNoteText) { kycNoteBanner.textContent = 'Admin Note: ' + kycNoteText; kycNoteBanner.classList.remove('hidden'); }
         else kycNoteBanner.classList.add('hidden');
       }
-      if (document.getElementById('kycPhone')) document.getElementById('kycPhone').value = state.profile.phone || '';
-      if (document.getElementById('kycCountry')) document.getElementById('kycCountry').value = state.profile.country || '';
-      if (document.getElementById('kycPostal')) document.getElementById('kycPostal').value = state.profile.postal_code || '';
-      if (document.getElementById('kycAddress')) document.getElementById('kycAddress').value = state.profile.address || '';
-      if (document.getElementById('kycIdNumber')) document.getElementById('kycIdNumber').value = state.profile.id_number || '';
+      if (document.getElementById('kycPhone')) document.getElementById('kycPhone').value = kycSub?.phone || state.profile.phone || '';
+      if (document.getElementById('kycCountry')) document.getElementById('kycCountry').value = kycSub?.country || state.profile.country || '';
+      if (document.getElementById('kycPostal')) document.getElementById('kycPostal').value = kycSub?.postal_code || state.profile.postal_code || '';
+      if (document.getElementById('kycAddress')) document.getElementById('kycAddress').value = kycSub?.address || state.profile.address || '';
+      if (document.getElementById('kycIdNumber')) document.getElementById('kycIdNumber').value = kycSub?.id_number || state.profile.id_number || '';
       (async () => {
-        const fUrl = state.kycFrontDraft?.preview || await getKycSignedUrl(state.profile.id_front_url);
-        const bUrl = state.kycBackDraft?.preview || await getKycSignedUrl(state.profile.id_back_url);
+        const fUrl = state.kycFrontDraft?.preview || await getKycSignedUrl(kycSub?.id_front_url || state.profile.id_front_url);
+        const bUrl = state.kycBackDraft?.preview || await getKycSignedUrl(kycSub?.id_back_url || state.profile.id_back_url);
         const fImg = document.getElementById('kycFrontPreview');
         const bImg = document.getElementById('kycBackPreview');
         if (fImg) { if (fUrl) { fImg.src = fUrl; fImg.classList.remove('hidden'); } else { fImg.classList.add('hidden'); fImg.removeAttribute('src'); } }
@@ -1725,33 +1767,47 @@
       const f = String(state.aKycFilter || 'ALL').toUpperCase();
       const list = [...state.allUsers].filter(u => {
         if ((u.role || '').toUpperCase() === 'ADMIN') return false;
+        const sub = getLatestKycSubmission(u.id);
+        const effSt = String(u.kyc_status || sub?.status || 'NOT_SUBMITTED').toUpperCase();
         if (f === 'ALL') return true;
-        return String(u.kyc_status || 'NOT_SUBMITTED').toUpperCase() === f;
+        return effSt === f;
       });
       const rows = await Promise.all(list.map(async (u, idx) => {
-        const frontUrl = await getKycSignedUrl(u.id_front_url);
-        const backUrl = await getKycSignedUrl(u.id_back_url);
+        const sub = getLatestKycSubmission(u.id);
+        const effSt = String(u.kyc_status || sub?.status || 'NOT_SUBMITTED').toUpperCase();
+        const frontUrl = await getKycSignedUrl(sub?.id_front_url || u.id_front_url);
+        const backUrl = await getKycSignedUrl(sub?.id_back_url || u.id_back_url);
         const links = [
           frontUrl ? `<button type="button" data-kyc-view="${escapeAttr(frontUrl)}" class="text-sky-300 underline text-xs font-semibold">Front</button>` : '<span class="text-slate-500 text-xs">No Front</span>',
           backUrl ? `<button type="button" data-kyc-view="${escapeAttr(backUrl)}" class="text-sky-300 underline text-xs font-semibold">Back</button>` : '<span class="text-slate-500 text-xs">No Back</span>'
         ].join(' · ');
+        const phone = sub?.phone || u.phone || '-';
+        const country = sub?.country || u.country || '';
+        const postal = sub?.postal_code || u.postal_code || '';
+        const idNum = sub?.id_number || u.id_number || '-';
         return `<tr>
           <td class="px-4 py-3 text-slate-400 font-semibold">${idx+1}</td>
           <td class="px-4 py-3"><div class="text-xs font-bold text-white">${escapeHtml(u.full_name||'-')}</div><div class="text-[11px] text-slate-400">${escapeHtml(u.email)}</div></td>
-          <td class="px-4 py-3 text-xs text-slate-300"><div>${escapeHtml(u.phone||'-')}</div><div class="text-slate-400">${escapeHtml(u.country||'')} ${escapeHtml(u.postal_code||'')}</div></td>
-          <td class="px-4 py-3 font-mono text-xs text-slate-200">${escapeHtml(u.id_number||'-')}</td>
+          <td class="px-4 py-3 text-xs text-slate-300"><div>${escapeHtml(phone)}</div><div class="text-slate-400">${escapeHtml(country)} ${escapeHtml(postal)}</div></td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-200">${escapeHtml(idNum)}</td>
           <td class="px-4 py-3 whitespace-nowrap">${links}</td>
-          <td class="px-4 py-3">${kycStatusLabel(u)}</td>
+          <td class="px-4 py-3">${kycStatusLabel({ kyc_status: effSt })}</td>
           <td class="px-4 py-3 whitespace-nowrap space-x-1.5">
-            <button type="button" data-kyc-approve="${u.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button>
-            <button type="button" data-kyc-reject="${u.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>
+            <button type="button" data-kyc-approve="${u.id}" data-kyc-sub-id="${sub?.id||''}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">Approve</button>
+            <button type="button" data-kyc-reject="${u.id}" data-kyc-sub-id="${sub?.id||''}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Reject</button>
           </td>
         </tr>`;
       }));
       tbody.innerHTML = rows.join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No users.</td></tr>';
     }
-    async function setUserKyc(userId, status){
+    async function setUserKyc(userId, status, subId=''){
       const note = status === 'REJECTED' ? (prompt('Rejection reason (optional):') || 'Rejected by admin') : 'Approved';
+      if (subId) {
+        const { error: subErr } = await sb.from('kyc_submissions')
+          .update({ status, note, reviewed_at: new Date().toISOString() })
+          .eq('id', subId);
+        if (subErr) return setStatus('KYC submission update failed: ' + subErr.message, 'err');
+      }
       const { error } = await sb.from('users').update({ kyc_status: status, kyc_note: note }).eq('id', userId);
       if (error) return setStatus('KYC update failed: ' + error.message, 'err');
       setStatus(`KYC ${status} for user.`, status === 'APPROVED' ? 'ok' : 'warn');
@@ -1918,15 +1974,18 @@
         const address = document.getElementById('kycAddress').value.trim();
         const id_number = document.getElementById('kycIdNumber').value.trim();
         if (!phone || !country || !address || !id_number) return setStatus('Please fill Phone, Country, Address, and ID Number.', 'warn');
-        let id_front_url = state.profile.id_front_url || null;
-        let id_back_url = state.profile.id_back_url || null;
+        const prevSub = getLatestKycSubmission(state.profile.id);
+        let id_front_url = prevSub?.id_front_url || state.profile.id_front_url || null;
+        let id_back_url = prevSub?.id_back_url || state.profile.id_back_url || null;
         if (state.kycFrontDraft?.file) id_front_url = await uploadKycDocToStorage(state.profile.id, 'front', state.kycFrontDraft.file);
         if (state.kycBackDraft?.file) id_back_url = await uploadKycDocToStorage(state.profile.id, 'back', state.kycBackDraft.file);
         if (!id_front_url || !id_back_url) return setStatus('Please upload both ID Front and ID Back photos.', 'warn');
-        const { error } = await sb.from('users').update({
+        const { error } = await sb.from('kyc_submissions').insert({
+          user_id: state.profile.id,
           phone, country, postal_code, address, id_number,
-          id_front_url, id_back_url, kyc_status: 'PENDING', kyc_note: null
-        }).eq('id', state.profile.id);
+          id_front_url, id_back_url,
+          status: 'PENDING'
+        });
         if (error) return setStatus('KYC submit failed: ' + error.message, 'err');
         state.kycFrontDraft = null; state.kycBackDraft = null;
         setStatus('KYC submitted for admin review.');
@@ -1949,9 +2008,9 @@
       const viewBtn = e.target.closest('[data-kyc-view]');
       if (viewBtn) return openReceiptModal(viewBtn.dataset.kycView, 'KYC Document Preview');
       const apBtn = e.target.closest('[data-kyc-approve]');
-      if (apBtn) return setUserKyc(apBtn.dataset.kycApprove, 'APPROVED');
+      if (apBtn) return setUserKyc(apBtn.dataset.kycApprove, 'APPROVED', apBtn.dataset.kycSubId || '');
       const rjBtn = e.target.closest('[data-kyc-reject]');
-      if (rjBtn) return setUserKyc(rjBtn.dataset.kycReject, 'REJECTED');
+      if (rjBtn) return setUserKyc(rjBtn.dataset.kycReject, 'REJECTED', rjBtn.dataset.kycSubId || '');
     });
 
     loadAllData(true);
