@@ -294,8 +294,8 @@
           <span id="regFeeNotice" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 w-fit"></span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input id="depTxId" type="text" placeholder="Binance TxID (auto if blank)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="depReceipt" type="file" accept="image/*" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+          <input id="depTxId" type="text" required placeholder="Binance TxID (Required)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          <input id="depReceipt" type="file" accept="image/*" required class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
           <button id="btnToggleQr" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-white border border-slate-700 hover:bg-slate-700 transition">Show / Hide Deposit QR</button>
         </div>
         <div id="qrBox" class="hidden pt-2">
@@ -1136,18 +1136,28 @@
     async function buyPackage(pkgId){
       const pkg = state.packages.find(p => String(p.id) === String(pkgId));
       if(!pkg) return;
+      const txInput = document.getElementById('depTxId');
+      const receiptInput = document.getElementById('depReceipt');
+      const tx = (txInput?.value || '').trim();
+      if(!tx || tx.length < 6){
+        txInput?.focus();
+        return setStatus('Deposit blocked: Binance Transfer ID / TxID is required (min 6 chars).', 'warn');
+      }
+      if(!state.receiptDraft){
+        receiptInput?.focus();
+        return setStatus('Deposit blocked: Payment slip image is required.', 'warn');
+      }
       const amt = Number(pkg.min_usd ?? pkg.min_amount ?? 50);
-      const tx = (document.getElementById('depTxId').value || '').trim() || ('TX-' + Math.floor(100000 + Math.random()*900000));
       const hasPkg = state.userPackages.some(p => p.user_id === state.profile.id) || state.deposits.some(d => d.user_id === state.profile.id && d.status === 'APPROVED');
       const regFee = hasPkg ? 0 : Number(state.settings.registration_fee || 0);
       const {error} = await sb.from('deposits').insert({
         user_id: state.profile.id, package_id: pkg.id, amount: amt,
-        registration_fee: regFee, tx_hash: tx, receipt_url: state.receiptDraft || null, status: 'PENDING'
+        registration_fee: regFee, tx_hash: tx, receipt_url: state.receiptDraft, status: 'PENDING'
       });
       if(error) return setStatus(error.message, 'err');
       state.receiptDraft = '';
-      document.getElementById('depTxId').value = '';
-      document.getElementById('depReceipt').value = '';
+      if(txInput) txInput.value = '';
+      if(receiptInput) receiptInput.value = '';
       setStatus(`Deposit submitted for ${pkg.name}.`);
       await loadAllData();
     }
