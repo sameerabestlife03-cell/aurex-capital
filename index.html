@@ -294,8 +294,8 @@
           <span id="regFeeNotice" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 w-fit"></span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input id="depTxId" type="text" required placeholder="Binance TxID (Required)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
-          <input id="depReceipt" type="file" accept="image/*" required class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
+          <input id="depTxId" type="text" placeholder="Binance Transfer ID / TxID (Required)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          <input id="depReceipt" type="file" accept="image/*" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300" />
           <button id="btnToggleQr" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-white border border-slate-700 hover:bg-slate-700 transition">Show / Hide Deposit QR</button>
         </div>
         <div id="qrBox" class="hidden pt-2">
@@ -1139,20 +1139,36 @@
       const txInput = document.getElementById('depTxId');
       const receiptInput = document.getElementById('depReceipt');
       const tx = (txInput?.value || '').trim();
+      const hasFile = Boolean(receiptInput?.files && receiptInput.files.length > 0);
+      const receiptData = String(state.receiptDraft || '').trim();
+
       if(!tx || tx.length < 6){
+        const msg = 'Deposit blocked: Transfer ID / TxID (min 6 characters) is required.';
+        setStatus(msg, 'warn');
+        alert(msg);
         txInput?.focus();
-        return setStatus('Deposit blocked: Binance Transfer ID / TxID is required (min 6 chars).', 'warn');
+        return;
       }
-      if(!state.receiptDraft){
+      if(!hasFile && !receiptData){
+        const msg = 'Deposit blocked: Please upload the payment slip image before buying a package.';
+        setStatus(msg, 'warn');
+        alert(msg);
         receiptInput?.focus();
-        return setStatus('Deposit blocked: Payment slip image is required.', 'warn');
+        return;
       }
+      if(hasFile && !receiptData){
+        const msg = 'Slip is still loading. Please wait 1 second and try again.';
+        setStatus(msg, 'warn');
+        alert(msg);
+        return;
+      }
+
       const amt = Number(pkg.min_usd ?? pkg.min_amount ?? 50);
       const hasPkg = state.userPackages.some(p => p.user_id === state.profile.id) || state.deposits.some(d => d.user_id === state.profile.id && d.status === 'APPROVED');
       const regFee = hasPkg ? 0 : Number(state.settings.registration_fee || 0);
       const {error} = await sb.from('deposits').insert({
         user_id: state.profile.id, package_id: pkg.id, amount: amt,
-        registration_fee: regFee, tx_hash: tx, receipt_url: state.receiptDraft, status: 'PENDING'
+        registration_fee: regFee, tx_hash: tx, receipt_url: receiptData, status: 'PENDING'
       });
       if(error) return setStatus(error.message, 'err');
       state.receiptDraft = '';
@@ -1842,7 +1858,7 @@
     document.getElementById('pQrFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.userQrDraft=r.result;const p=document.getElementById('pQrPreview');if(p){p.src=state.userQrDraft;p.classList.remove('hidden');}};r.readAsDataURL(f);});
     document.getElementById('sQrFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.qrDraft=r.result;const p=document.getElementById('sQrPreview');p.src=state.qrDraft;p.classList.remove('hidden');};r.readAsDataURL(f);});
     document.getElementById('btnClearQr').addEventListener('click',async()=>{state.qrDraft='';document.getElementById('sQrFile').value='';const {error}=await sb.from('system_settings').update({deposit_qr_url:null}).eq('id',state.settings.id);if(error)return setStatus(error.message,'err');setStatus('QR cleared.');await loadAllData();});
-    document.getElementById('pkgGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-pkg]');if(b)buyPackage(b.dataset.buyPkg);});
+    document.getElementById('pkgGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-buy-pkg]');if(!b)return;b.disabled=true;try{await buyPackage(b.dataset.buyPkg);}finally{b.disabled=false;}});
     document.getElementById('earnFilter').addEventListener('change',()=>{if(!state.isAdmin)renderUser();});
 
     document.getElementById('payoutDate')?.addEventListener('change', () => { if (state.isAdmin) renderAdmin(); });
